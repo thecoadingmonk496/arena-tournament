@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tournament - FF Arena</title>
+  <link rel="preload" as="image" href="images/hero.jpg" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand">
+      <img src="images/logo.png" alt="FF Arena" class="nav-logo">
+    </a>
+    <a href="profile.html" class="wallet-badge" id="wallet-badge">Coins <span id="wallet-balance">0</span></a>
+    <div id="auth-nav"></div>
+  </nav>
+  <section class="hero-section" aria-label="FF Arena hero">
+    <div class="hero-content">
+      <h1 class="hero-title">ENTER THE BATTLE</h1>
+    </div>
+  </section>
+
+  <main class="container">
+    <div id="alert" class="alert"></div>
+    <section id="tournament-detail" aria-live="polite"></section>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="index.html"><i class="fa-solid fa-trophy"></i>Tournaments</a>
+    <a href="buy-coins.html"><i class="fa-solid fa-coins"></i>Buy Coins</a>
+    <a href="submit-result.html"><i class="fa-solid fa-upload"></i>Submit</a>
+    <a href="profile.html"><i class="fa-solid fa-user"></i>Profile</a>
+  </nav>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/wallet.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/ui-effects.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    var tournamentId = new URLSearchParams(window.location.search).get('id');
+    var currentTournament = null;
+
+    function playerLimit(tournament) {
+      return Number(tournament.playerLimit || tournament.maxPlayers || 0);
+    }
+
+    function tournamentType(tournament) {
+      var type = String(tournament.type || 'solo').toLowerCase();
+      return ['duo', 'squad'].indexOf(type) !== -1 ? type : 'solo';
+    }
+
+    function teamSizeForType(type) {
+      if (type === 'duo') return 2;
+      if (type === 'squad') return 4;
+      return 0;
+    }
+
+    function renderActions(tournament, hasJoined, user) {
+      var limit = playerLimit(tournament);
+      var isFull = limit > 0 && Number(tournament.currentPlayers || 0) >= limit;
+      var status = tournament.status || 'upcoming';
+      var type = tournamentType(tournament);
+
+      if (hasJoined) {
+        if (tournament.finalised) {
+          return [
+            '<div class="button-row">',
+            '<button class="btn-primary" disabled style="opacity: 0.5; cursor: not-allowed;">Room Closed</button>',
+            '<button class="btn-secondary" disabled style="opacity: 0.5; cursor: not-allowed;">Submission Closed</button>',
+            '</div>',
+          ].join('');
+        }
+        return [
+          '<div class="button-row">',
+          '<a class="btn-primary" href="room.html?id=' + encodeURIComponent(tournament.id) + '">View Room</a>',
+          '<a class="btn-secondary" href="submit-result.html?id=' + encodeURIComponent(tournament.id) + '">Submit Result</a>',
+          '</div>',
+        ].join('');
+      }
+
+      if (!user) {
+        return '<a class="btn-primary" href="login.html">Login to Join</a>';
+      }
+
+      if (user.emailVerified === false) {
+        return '<a class="btn-primary" href="verify-email.html">Verify Email to Join</a>';
+      }
+
+      if (['ongoing', 'completed', 'cancelled'].indexOf(status) !== -1 || isFull) {
+        return '<button class="btn-secondary" type="button" disabled>Entries Closed</button>';
+      }
+
+      if (type !== 'solo') {
+        return '';
+      }
+
+      return '<button class="btn-primary" type="button" id="join-btn">Join for ' + FFUI.formatCoins(tournament.entryFee) + '</button>';
+    }
+
+    function renderProfileCheck(profile, user) {
+      if (!user) return '';
+
+      if (!profile || !profile.profileComplete) {
+        return [
+          '<div class="profile-check profile-check-warning">',
+          '<div class="card-title">Profile Required</div>',
+          '<p class="card-meta">Complete your Gaming UID, Gmail, and mobile number before joining.</p>',
+          '<a class="btn-secondary btn-sm mt-1" href="profile.html">Complete Profile</a>',
+          '</div>',
+        ].join('');
+      }
+
+      return [
+        '<div class="profile-check">',
+        '<span class="stat-label">Joining as</span>',
+        '<p class="card-meta">UID ' + FFUI.escapeHTML(profile.gamingUid) + ' / Gmail ' + FFUI.escapeHTML(profile.gmail) + ' / Mobile ' + FFUI.escapeHTML(profile.mobile) + '</p>',
+        '</div>',
+      ].join('');
+    }
+
+    function renderTeamRegistration(data, user) {
+      var tournament = data.tournament || {};
+      var type = tournamentType(tournament);
+      var teamSize = teamSizeForType(type);
+      var status = tournament.status || 'upcoming';
+      var limit = playerLimit(tournament);
+      var isFull = limit > 0 && Number(tournament.currentPlayers || 0) >= limit;
+      var profile = data.userProfile || {};
+
+      if (!teamSize || data.hasJoined || !user || user.emailVerified === false) {
+        return '';
+      }
+
+      if (!profile.profileComplete || ['ongoing', 'completed', 'cancelled'].indexOf(status) !== -1 || isFull) {
+        return '';
+      }
+
+      var maxTeams = Number(tournament.maxTeams || 12);
+      var occupied = data.occupiedTeamSlots || [];
+      var slotOptions = [];
+      for (var slot = 1; slot <= maxTeams; slot += 1) {
+        var disabled = occupied.indexOf(slot) !== -1;
+        slotOptions.push('<option value="' + slot + '"' + (disabled ? ' disabled' : '') + '>Slot ' + slot + (disabled ? ' - Taken' : '') + '</option>');
+      }
+
+      var memberInputs = [];
+      for (var index = 0; index < teamSize; index += 1) {
+        var value = index === 0 ? (profile.gamingUid || '') : '';
+        memberInputs.push([
+          '<div class="form-group">',
+          '<label for="team-member-' + index + '">' + (index === 0 ? 'Leader UID' : 'Member ' + (index + 1) + ' UID') + '</label>',
+          '<input class="form-control" type="text" id="team-member-' + index + '" maxlength="20" value="' + FFUI.escapeHTML(value) + '"' + (index === 0 ? ' readonly' : '') + ' required>',
+          '</div>',
+        ].join(''));
+      }
+
+      return [
+        '<form id="team-registration-form" class="mt-2">',
+        '<div class="profile-check">',
+        '<div class="card-title">' + (type === 'squad' ? 'Squad Registration' : 'Duo Registration') + '</div>',
+        '<p class="card-meta">Pick a team slot and enter all Free Fire UIDs. The full entry fee is paid by the leader.</p>',
+        '</div>',
+        '<div class="form-group mt-2">',
+        '<label for="team-slot">Team Slot</label>',
+        '<select class="form-control" id="team-slot" required>',
+        slotOptions.join(''),
+        '</select>',
+        '</div>',
+        '<div class="form-group mt-2">',
+        '<label for="team-name">Team Name</label>',
+        '<input class="form-control" type="text" id="team-name" placeholder="Enter a unique team name (max 25 chars)" maxlength="25" required>',
+        '</div>',
+        '<div class="form-grid-2">',
+        memberInputs.join(''),
+        '</div>',
+        '<button class="btn-primary" type="submit" id="team-register-btn">Register ' + (type === 'squad' ? 'Squad' : 'Duo') + ' for ' + FFUI.formatCoins(tournament.entryFee) + '</button>',
+        '</form>',
+      ].join('');
+    }
+
+    function renderTournament(data, user) {
+      var tournament = data.tournament;
+      var type = tournamentType(tournament);
+      var limit = playerLimit(tournament);
+      var current = Number(tournament.currentPlayers || 0);
+      var progress = limit ? Math.min(100, Math.round((current / limit) * 100)) : 0;
+      currentTournament = tournament;
+
+      var bannerHtml = tournament.bannerUrl
+        ? [
+            '<div class="tournament-banner" role="img" aria-label="' + FFUI.escapeHTML(tournament.name || 'Tournament') + ' banner"',
+            ' style="background-image:url(\'' + FFUI.escapeHTML(tournament.bannerUrl) + '\')">',
+            '<div class="tournament-banner-overlay">',
+            '<h2 class="tournament-banner-title">' + FFUI.escapeHTML(tournament.name || 'Tournament') + '</h2>',
+            '<div class="tournament-banner-tags">',
+            '<span class="mode-chip mode-chip-hot">' + FFUI.escapeHTML(type === 'solo' ? (tournament.mode || 'solo') : type).toUpperCase() + '</span>',
+            '<span class="mode-chip">' + FFUI.escapeHTML(tournament.mapName || 'Free Fire') + '</span>',
+            FFUI.statusBadge(tournament.status),
+            '</div>',
+            '</div>',
+            '</div>',
+          ].join('')
+        : '';
+
+      var resultsCard = (tournament.finalised && tournament.resultDescription) ? [
+        '<article class="card mt-2">',
+        '<div class="card-header">',
+        '<div class="card-title">Tournament Results</div>',
+        '</div>',
+        '<div style="padding: 1rem; color: #a1a6b6; white-space: pre-wrap;">',
+        FFUI.escapeHTML(tournament.resultDescription),
+        '</div>',
+        '</article>'
+      ].join('') : '';
+
+      document.getElementById('tournament-detail').innerHTML = [
+        bannerHtml,
+        '<section class="page-header">',
+        '<p class="eyebrow">Tournament Room</p>',
+        '<h1>' + FFUI.escapeHTML(tournament.name || 'Tournament') + '</h1>',
+        '<p>' + FFUI.escapeHTML(tournament.description || 'Compete, submit proof, and wait for admin verification.') + '</p>',
+        '</section>',
+        '<article class="card tournament-card">',
+        '<div class="card-header">',
+        '<div>',
+        '<div class="card-title">' + FFUI.escapeHTML(tournament.name || 'Tournament') + '</div>',
+        '<p class="card-meta">Match time: ' + FFUI.formatDate(tournament.matchTime || tournament.startTime) + '</p>',
+        '<div class="tournament-tags">',
+        '<span class="mode-chip mode-chip-hot">' + FFUI.escapeHTML(type === 'solo' ? (tournament.mode || 'solo') : type) + '</span>',
+        '<span class="mode-chip">' + FFUI.escapeHTML(tournament.mapName || 'Free Fire') + '</span>',
+        '</div>',
+        '</div>',
+        FFUI.statusBadge(tournament.status),
+        '</div>',
+        '<div class="stats-grid">',
+        '<div class="stat"><span class="stat-label">Entry</span><span class="stat-value">' + FFUI.formatCoins(tournament.entryFee) + '</span></div>',
+        '<div class="stat"><span class="stat-label">Prize</span><span class="stat-value">' + FFUI.formatCoins(tournament.prizePool) + '</span></div>',
+        '<div class="stat"><span class="stat-label">Players</span><span class="stat-value">' + current + '/' + (limit || '--') + '</span></div>',
+        '<div class="stat"><span class="stat-label">Mode</span><span class="stat-value">' + FFUI.escapeHTML(type === 'solo' ? (tournament.mode || 'solo') : type + ' / ' + teamSizeForType(type) + ' players') + '</span></div>',
+        '</div>',
+        '<div class="player-progress" aria-hidden="true" style="--progress: ' + progress + '%"><span></span></div>',
+        renderProfileCheck(data.userProfile, user),
+        renderTeamRegistration(data, user),
+        renderActions(tournament, Boolean(data.hasJoined), user),
+        '</article>',
+        resultsCard,
+        '<a class="btn-secondary mt-2" href="index.html">Back to Tournaments</a>',
+      ].join('');
+
+      var joinButton = document.getElementById('join-btn');
+      if (joinButton) {
+        joinButton.addEventListener('click', joinTournament);
+      }
+
+      var teamForm = document.getElementById('team-registration-form');
+      if (teamForm) {
+        teamForm.addEventListener('submit', joinTeamTournament);
+      }
+    }
+
+    async function loadTournament() {
+      var detail = document.getElementById('tournament-detail');
+      if (!tournamentId) {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      detail.innerHTML = FFUI.spinner('Loading tournament');
+
+      try {
+        var user = await authHelper.onAuthReady();
+        var data = user
+          ? await api.get('/tournaments/' + encodeURIComponent(tournamentId))
+          : await api.publicGet('/tournaments/' + encodeURIComponent(tournamentId));
+        renderTournament(data, user);
+      } catch (error) {
+        detail.innerHTML = FFUI.emptyState('Tournament unavailable', error.message);
+      }
+    }
+
+    async function joinTournament() {
+      var button = document.getElementById('join-btn');
+      FFUI.clearAlert('alert');
+      FFUI.setButtonLoading(button, true, 'Joining');
+
+      try {
+        var data = await api.post('/tournaments/' + encodeURIComponent(tournamentId) + '/join', {});
+        FFUI.showToast(data.message || 'Joined tournament.', 'success');
+        await wallet.updateWalletDisplay();
+        await loadTournament();
+      } catch (error) {
+        if (error.redirect) {
+          FFUI.showAlert('alert', error.message, 'error');
+          window.setTimeout(function () {
+            window.location.href = error.redirect;
+          }, 900);
+          return;
+        }
+
+        FFUI.showAlert('alert', error.message, 'error');
+        if (error.message && error.message.indexOf('Not enough coin') !== -1) {
+          clearTimeout(window.insufficientBalanceTimer);
+          window.insufficientBalanceTimer = setTimeout(function () {
+            FFUI.clearAlert('alert');
+          }, 5000);
+        }
+      } finally {
+        FFUI.setButtonLoading(button, false);
+      }
+    }
+
+    async function joinTeamTournament(event) {
+      event.preventDefault();
+      var button = document.getElementById('team-register-btn');
+      var type = tournamentType(currentTournament || {});
+      var teamSize = teamSizeForType(type);
+      var memberUIDs = [];
+
+      var teamNameInput = document.getElementById('team-name');
+      var teamName = teamNameInput ? teamNameInput.value.trim() : '';
+
+      if (!teamName) {
+        FFUI.showAlert('alert', 'Team name is required.', 'error');
+        return;
+      }
+
+      for (var index = 0; index < teamSize; index += 1) {
+        memberUIDs.push(document.getElementById('team-member-' + index).value.trim());
+      }
+
+      FFUI.clearAlert('alert');
+      FFUI.setButtonLoading(button, true, 'Registering');
+
+      try {
+        var data = await api.post('/tournaments/' + encodeURIComponent(tournamentId) + '/join-team', {
+          teamName: teamName,
+          slot: Number(document.getElementById('team-slot').value),
+          memberUIDs: memberUIDs,
+        });
+        FFUI.showToast(data.message || 'Team registered.', 'success');
+        await wallet.updateWalletDisplay();
+        await loadTournament();
+      } catch (error) {
+        if (error.redirect) {
+          FFUI.showAlert('alert', error.message, 'error');
+          window.setTimeout(function () {
+            window.location.href = error.redirect;
+          }, 900);
+          return;
+        }
+
+        FFUI.showAlert('alert', error.message, 'error');
+        if (error.message && error.message.indexOf('Not enough coin') !== -1) {
+          clearTimeout(window.insufficientBalanceTimer);
+          window.insufficientBalanceTimer = setTimeout(function () {
+            FFUI.clearAlert('alert');
+          }, 5000);
+        }
+      } finally {
+        FFUI.setButtonLoading(button, false);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadTournament);
+  </script>
+<footer class="site-footer">
+  <div class="footer-container">
+    <div class="footer-links">
+      <a href="/terms.html">Terms</a> •
+      <a href="/privacy.html">Privacy</a> •
+      <a href="/refund.html">Refunds</a> •
+      <a href="/responsible-gaming.html">Responsible Gaming</a> •
+      <a href="/grievance.html">Grievance</a>
+    </div>
+    <div class="footer-contact">
+      <span>Contact us</span>
+      <a href="https://www.instagram.com/arena_tournament_1" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+        <i class="fab fa-instagram"></i>
+      </a>
+    </div>
+    <div class="footer-disclaimer">
+    </div>
+    <div class="footer-copyright">
+      © 2026 FF Arena – Skill‑Based Esports Platform
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: rgba(10, 12, 16, 0.95);
+    border-top: 1px solid #2a2e3a;
+    padding: 20px 16px;
+    margin-top: 40px;
+    font-size: 0.8rem;
+    text-align: center;
+  }
+  .footer-container {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  .footer-links a {
+    color: #a0a4b8;
+    text-decoration: none;
+    margin: 0 4px;
+  }
+  .footer-links a:hover {
+    color: #00f0ff;
+    text-decoration: underline;
+  }
+  .footer-disclaimer {
+    color: #ffaa44;
+    margin: 12px 0 8px;
+    font-size: 0.75rem;
+  }
+  .footer-copyright {
+    color: #6c7080;
+    font-size: 0.7rem;
+  }
+</style>
+</body>
+</html>

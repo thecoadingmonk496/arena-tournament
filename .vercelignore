@@ -1,0 +1,11 @@
+node_modules/
+.env
+.env.*
+!.env.example
+serviceAccountKey.json
+.vercel/
+uploads/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

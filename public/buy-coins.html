@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buy Coins - FF Arena</title>
+  <meta name="description" content="Top up your FF Arena wallet with coins via manual UPI payment.">
+  <link rel="preload" as="image" href="images/hero.jpg" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .upi-info-banner {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 18px;
+      padding: 16px;
+      border: 1px solid rgba(53, 246, 255, 0.22);
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(53, 246, 255, 0.08), transparent 54%),
+        linear-gradient(315deg, rgba(255, 211, 90, 0.08), transparent 48%),
+        rgba(255, 255, 255, 0.045);
+    }
+
+    .upi-info-banner i {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      border: 1px solid rgba(255, 211, 90, 0.36);
+      border-radius: 8px;
+      color: var(--gold);
+      background: rgba(255, 211, 90, 0.08);
+    }
+
+    .upi-info-banner p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.6;
+    }
+
+    .upi-info-banner strong {
+      color: var(--cyan);
+    }
+
+    .steps-list {
+      display: grid;
+      gap: 8px;
+      margin: 0 0 22px;
+      padding: 0;
+      list-style: none;
+      counter-reset: topup-steps;
+    }
+
+    .steps-list li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      min-height: 42px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 8px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 0.82rem;
+    }
+
+    .steps-list li::before {
+      content: counter(topup-steps);
+      counter-increment: topup-steps;
+      display: grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      flex: 0 0 22px;
+      border-radius: 50%;
+      color: #071018;
+      background: linear-gradient(135deg, var(--cyan), var(--gold));
+      font-size: 0.72rem;
+      font-weight: 900;
+    }
+
+    .coin-packages {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .coin-package {
+      min-width: 0;
+      min-height: 132px;
+      padding: 16px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--text);
+      background:
+        linear-gradient(145deg, rgba(53, 246, 255, 0.06), transparent 34%),
+        linear-gradient(315deg, rgba(255, 61, 242, 0.05), transparent 38%),
+        rgba(255, 255, 255, 0.045);
+      cursor: pointer;
+      transition: transform var(--speed), border-color var(--speed), box-shadow var(--speed), background var(--speed);
+    }
+
+    .coin-package:hover,
+    .coin-package:focus-visible {
+      border-color: var(--line-strong);
+      box-shadow: var(--shadow-cyan), 0 16px 36px rgba(0, 0, 0, 0.22);
+      transform: translateY(-2px);
+      outline: none;
+    }
+
+    .coin-package.selected {
+      border-color: rgba(255, 211, 90, 0.7);
+      background:
+        linear-gradient(145deg, rgba(255, 211, 90, 0.13), transparent 44%),
+        linear-gradient(315deg, rgba(53, 246, 255, 0.1), transparent 42%),
+        rgba(255, 255, 255, 0.065);
+      box-shadow: var(--shadow-gold), var(--shadow-cyan);
+    }
+
+    .coin-package i {
+      display: inline-grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      margin-bottom: 10px;
+      border: 1px solid rgba(255, 211, 90, 0.34);
+      border-radius: 8px;
+      color: var(--gold);
+      background: rgba(255, 211, 90, 0.08);
+    }
+
+    .coin-amount,
+    .coin-price,
+    .coin-rate {
+      display: block;
+    }
+
+    .coin-amount {
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 900;
+      overflow-wrap: anywhere;
+    }
+
+    .coin-price {
+      margin-top: 4px;
+      color: var(--cyan);
+      font-size: 1.42rem;
+      font-weight: 900;
+      text-shadow: var(--shadow-cyan);
+    }
+
+    .coin-rate {
+      margin-top: 4px;
+      color: var(--dim);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .qr-section {
+      margin: 0 0 18px;
+      padding: 16px;
+      border: 1px solid rgba(255, 211, 90, 0.28);
+      border-radius: 8px;
+      background:
+        linear-gradient(145deg, rgba(255, 211, 90, 0.08), transparent 34%),
+        linear-gradient(315deg, rgba(53, 246, 255, 0.08), transparent 42%),
+        rgba(255, 255, 255, 0.05);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.22);
+    }
+
+    .qr-copy h2 {
+      margin-bottom: 6px;
+      color: #ffffff;
+      font-size: 1.18rem;
+      line-height: 1.2;
+    }
+
+    .qr-copy p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .qr-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(0, 0, 0, 0.8);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+
+    .qr-modal-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .qr-modal-overlay[hidden] {
+      display: none;
+    }
+
+    .qr-modal {
+      position: relative;
+      display: grid;
+      justify-items: center;
+      gap: 14px;
+      width: min(100%, 420px);
+      max-height: calc(100vh - 36px);
+      overflow-y: auto;
+      padding: 26px 22px 22px;
+      border: 1px solid rgba(53, 246, 255, 0.28);
+      border-radius: 12px;
+      background:
+        linear-gradient(145deg, rgba(53, 246, 255, 0.08), transparent 34%),
+        linear-gradient(315deg, rgba(255, 211, 90, 0.1), transparent 42%),
+        #0b1020;
+      box-shadow: 0 24px 72px rgba(0, 0, 0, 0.58), var(--shadow-cyan);
+      transform: translateY(12px) scale(0.98);
+      transition: transform 180ms ease;
+    }
+
+    .qr-modal-overlay.show .qr-modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .qr-modal-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: inline-grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.07);
+      cursor: pointer;
+    }
+
+    .qr-modal-close:hover,
+    .qr-modal-close:focus-visible {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      outline: none;
+    }
+
+    .qr-modal h2 {
+      margin: 0;
+      padding-right: 34px;
+      color: #ffffff;
+      font-size: 1.28rem;
+      line-height: 1.2;
+      text-align: center;
+    }
+
+    .qr-modal p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      text-align: center;
+    }
+
+    .modal-qr-frame {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: min(100%, 320px);
+      min-height: 280px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .modal-qr-frame img {
+      display: block;
+      width: 280px;
+      max-width: 100%;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .modal-qr-fallback {
+      display: none;
+      position: absolute;
+      inset: 12px;
+      place-items: center;
+      padding: 18px;
+      border: 1px dashed #111111;
+      border-radius: 8px;
+      color: #111111;
+      background: #ffffff;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .modal-qr-frame.is-missing img {
+      display: none;
+    }
+
+    .modal-qr-frame.is-missing .modal-qr-fallback {
+      display: grid;
+    }
+
+    .modal-payment-note {
+      max-width: 360px;
+      margin: 12px auto 14px;
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 900;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .selected-summary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .selected-summary .stat {
+      margin: 0;
+    }
+
+    .upload-area {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 132px;
+      padding: 18px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(53, 246, 255, 0.06), rgba(255, 211, 90, 0.04)),
+        rgba(53, 246, 255, 0.035);
+      text-align: center;
+      cursor: pointer;
+      transition: border-color var(--speed), background var(--speed), box-shadow var(--speed);
+    }
+
+    .upload-area:hover,
+    .upload-area.drag-over {
+      border-color: var(--cyan);
+      box-shadow: var(--shadow-cyan);
+      background: rgba(53, 246, 255, 0.06);
+    }
+
+    .upload-area input[type="file"] {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      opacity: 0;
+    }
+
+    .upload-content {
+      display: grid;
+      justify-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .upload-content i {
+      color: var(--gold);
+      font-size: 1.8rem;
+    }
+
+    .upload-title {
+      color: var(--text);
+      font-weight: 900;
+    }
+
+    .upload-help,
+    .file-name {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .screenshot-preview {
+      display: none;
+      width: 100%;
+      max-height: 180px;
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      object-fit: contain;
+      background: rgba(0, 0, 0, 0.24);
+    }
+
+    .screenshot-preview.show {
+      display: block;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .form-actions .btn-primary,
+    .form-actions .btn-secondary {
+      flex: 1 1 180px;
+    }
+
+    .tx-amount {
+      white-space: nowrap;
+      font-size: 0.92rem;
+      font-weight: 900;
+    }
+
+    .tx-positive {
+      color: var(--green);
+    }
+
+    .tx-negative {
+      color: var(--red);
+    }
+
+    .site-footer {
+      margin-top: 28px;
+      padding: 20px 14px 86px;
+      border-top: 1px solid var(--line);
+      background: rgba(6, 8, 18, 0.86);
+      text-align: center;
+    }
+
+    .footer-container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .footer-links {
+      color: var(--dim);
+      font-size: 0.78rem;
+    }
+
+    .footer-links a {
+      color: var(--muted);
+    }
+
+    .footer-links a:hover {
+      color: var(--cyan);
+    }
+
+    .footer-disclaimer {
+      margin: 10px 0 6px;
+      color: var(--gold);
+      font-size: 0.74rem;
+    }
+
+    .footer-copyright {
+      color: var(--dim);
+      font-size: 0.72rem;
+    }
+
+    @media (max-width: 720px) {
+      .qr-modal {
+        width: min(100%, 360px);
+        padding: 24px 16px 18px;
+      }
+
+      .modal-qr-frame {
+        width: min(100%, 300px);
+        min-height: 250px;
+      }
+
+      .modal-qr-frame img {
+        width: min(280px, calc(100vw - 88px));
+      }
+    }
+
+    @media (max-width: 480px) {
+      .coin-packages,
+      .selected-summary {
+        grid-template-columns: 1fr;
+      }
+
+      .coin-package {
+        min-height: 116px;
+      }
+
+      .upi-info-banner {
+        padding: 14px;
+      }
+
+      .steps-list li {
+        padding: 9px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand">
+      <img src="images/logo.png" alt="FF Arena" class="nav-logo">
+    </a>
+    <a href="profile.html" class="wallet-badge" id="wallet-badge">Coins <span id="wallet-balance">0</span></a>
+    <div id="auth-nav"></div>
+  </nav>
+
+  <section class="hero-section" aria-label="FF Arena hero">
+    <div class="hero-content">
+      <h1 class="hero-title">ENTER THE BATTLE</h1>
+    </div>
+  </section>
+
+  <main class="container">
+    <section class="page-header">
+      <p class="eyebrow">Wallet Top Up</p>
+      <h1>Buy Coins</h1>
+      <p>Select a package, scan the matching UPI QR code, and upload your payment proof for admin approval.</p>
+    </section>
+
+    <div id="alert" class="alert" role="status" aria-live="polite"></div>
+
+    <!-- Top-up guidance shown before a player selects a package. -->
+    <div class="upi-info-banner">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      <p><strong>Manual UPI approval:</strong> Pay the exact package amount, submit the screenshot here, and your coins will be added automatically after admin approval within 6 hours.</p>
+    </div>
+
+    <ul class="steps-list" aria-label="Coin purchase steps">
+      <li>Select one coin package below.</li>
+      <li>Scan the displayed UPI QR code and pay the exact amount.</li>
+      <li>Upload your payment screenshot and add the transaction ID if available.</li>
+      <li>Track the request status from your purchase history.</li>
+    </ul>
+
+    <!-- Keep data-coins and data-inr in sync with the backend package amounts. -->
+    <section class="coin-packages" id="coin-packages" aria-label="Coin packages">
+      <button class="coin-package" type="button" data-coins="1000" data-inr="10" id="pkg-1000">
+        <i class="fa-solid fa-coins" aria-hidden="true"></i>
+        <span class="coin-amount">1,000 coins</span>
+        <span class="coin-price">&#8377;10</span>
+        <span class="coin-rate">&#8377;1 = 100 coins</span>
+      </button>
+      <button class="coin-package" type="button" data-coins="2500" data-inr="25" id="pkg-2500">
+        <i class="fa-solid fa-coins" aria-hidden="true"></i>
+        <span class="coin-amount">2,500 coins</span>
+        <span class="coin-price">&#8377;25</span>
+        <span class="coin-rate">&#8377;1 = 100 coins</span>
+      </button>
+      <button class="coin-package" type="button" data-coins="5000" data-inr="50" id="pkg-5000">
+        <i class="fa-solid fa-coins" aria-hidden="true"></i>
+        <span class="coin-amount">5,000 coins</span>
+        <span class="coin-price">&#8377;50</span>
+        <span class="coin-rate">&#8377;1 = 100 coins</span>
+      </button>
+      <button class="coin-package" type="button" data-coins="10000" data-inr="100" id="pkg-10000">
+        <i class="fa-solid fa-coins" aria-hidden="true"></i>
+        <span class="coin-amount">10,000 coins</span>
+        <span class="coin-price">&#8377;100</span>
+        <span class="coin-rate">&#8377;1 = 100 coins</span>
+      </button>
+    </section>
+
+    <!-- Payment proof form stays on the page; selecting a package opens the QR modal. -->
+    <section class="qr-section" id="qr-section" aria-labelledby="qr-section-title">
+      <div class="qr-copy">
+        <h2 id="qr-section-title">Submit Payment Proof</h2>
+        <p id="payment-instructions">Select a coin package to open the QR code popup. After payment, enter the transaction ID and upload your screenshot here.</p>
+
+        <div class="selected-summary" aria-label="Selected package summary">
+          <div class="stat">
+            <span class="stat-label">Coins</span>
+            <span class="stat-value" id="selected-coins">Select package</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Amount</span>
+            <span class="stat-value" id="selected-inr">--</span>
+          </div>
+        </div>
+
+        <!-- This form posts multipart FormData to /api/wallet/topup-request. -->
+        <form id="topup-form" enctype="multipart/form-data" novalidate>
+          <input type="hidden" id="coins-requested" name="coinsRequested">
+          <input type="hidden" id="inr-amount" name="inrAmount">
+
+          <div class="form-group">
+            <label for="transaction-id">Transaction ID <span class="card-meta">(required)</span></label>
+            <input class="form-control" type="text" id="transaction-id" name="transactionId" placeholder="Enter UPI transaction ID" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" required aria-describedby="transaction-id-error">
+            <p class="field-error error-text" id="transaction-id-error"></p>
+          </div>
+
+          <div class="form-group">
+            <label for="payment-screenshot">Payment Screenshot <span class="card-meta">(required)</span></label>
+            <div class="upload-area" id="upload-area">
+              <input type="file" id="payment-screenshot" name="paymentScreenshot" accept="image/png,image/jpeg,image/jpg,image/webp" required>
+              <div class="upload-content">
+                <i class="fa-solid fa-image" aria-hidden="true"></i>
+                <span class="upload-title">Upload payment screenshot</span>
+                <p class="upload-help">PNG, JPG, or WEBP up to 5 MB</p>
+                <p class="file-name" id="file-name">No file selected</p>
+              </div>
+            </div>
+            <img id="screenshot-preview" class="screenshot-preview" alt="Payment screenshot preview">
+          </div>
+
+          <div id="form-alert" class="alert" role="alert" aria-live="assertive"></div>
+
+          <div class="form-actions">
+            <button class="btn-primary" type="submit" id="submit-request-btn">
+              <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+              Submit Request
+            </button>
+            <button class="btn-secondary" type="button" id="cancel-payment-btn">
+              <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+              Clear
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="data-panel">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Transaction History</div>
+          <p class="card-meta">Latest wallet activity from this account</p>
+        </div>
+      </div>
+      <div id="transaction-history"></div>
+    </section>
+
+    <section class="data-panel" id="purchase-history-panel">
+      <div class="card-header">
+        <div>
+          <div class="card-title">My Purchase Requests</div>
+          <p class="card-meta">Track status of your UPI payment submissions</p>
+        </div>
+      </div>
+      <div id="purchase-requests-list"></div>
+    </section>
+  </main>
+
+  <div class="qr-modal-overlay" id="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title" hidden>
+    <div class="qr-modal" role="document">
+      <button class="qr-modal-close" type="button" id="qr-modal-x" aria-label="Close QR popup">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+      <h2 id="qr-modal-title">Scan UPI QR Code</h2>
+      <p id="qr-modal-instructions">Pay the exact selected package amount using any UPI app.</p>
+      <div class="modal-qr-frame" id="modal-qr-frame">
+        <img id="modal-qr-image" src="/images/qr-10.png" alt="UPI QR code for selected package">
+        <div class="modal-qr-fallback">QR image placeholder<br>Add the matching file in public/images.</div>
+      </div>
+      <p class="modal-payment-note">
+        Take the screenshot, pay by any UPI, and just submit the screenshot and UTR number.
+      </p>
+      <button class="btn-primary" type="button" id="pay-done-btn" style="width:100%;margin-top:4px">
+        <i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
+        I've Paid – Submit Proof
+      </button>
+      <button class="btn-secondary" type="button" id="qr-modal-close-btn" style="width:100%">Close</button>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a href="index.html"><i class="fa-solid fa-trophy"></i>Tournaments</a>
+    <a href="buy-coins.html"><i class="fa-solid fa-coins"></i>Buy Coins</a>
+    <a href="submit-result.html"><i class="fa-solid fa-upload"></i>Submit</a>
+    <a href="profile.html"><i class="fa-solid fa-user"></i>Profile</a>
+  </nav>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/wallet.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/ui-effects.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/notifications.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    // Allowed package map prevents tampered data attributes from being submitted.
+    var allowedPackages = {
+      10: 1000,
+      25: 2500,
+      50: 5000,
+      100: 10000,
+    };
+    var maxScreenshotBytes = 5 * 1024 * 1024;
+    var selectedPackage = null;
+    var previewUrl = '';
+
+    function byId(id) {
+      return document.getElementById(id);
+    }
+
+    function formatCoins(value) {
+      if (window.FFUI && FFUI.formatCoins) {
+        return FFUI.formatCoins(value);
+      }
+
+      return Number(value || 0).toLocaleString('en-IN') + ' coins';
+    }
+
+    function formatINR(value) {
+      return '\u20b9' + Number(value || 0).toLocaleString('en-IN');
+    }
+
+    function normalizeList(data, primaryKey, fallbackKey) {
+      if (Array.isArray(data)) return data;
+      if (data && Array.isArray(data[primaryKey])) return data[primaryKey];
+      if (data && fallbackKey && Array.isArray(data[fallbackKey])) return data[fallbackKey];
+      return [];
+    }
+
+    function escapeHTML(value) {
+      if (window.FFUI && FFUI.escapeHTML) {
+        return FFUI.escapeHTML(value);
+      }
+
+      return String(value === undefined || value === null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function clearAlert(targetId) {
+      if (window.FFUI && FFUI.clearAlert) {
+        FFUI.clearAlert(targetId);
+        return;
+      }
+
+      var target = byId(targetId);
+      if (target) {
+        target.className = 'alert';
+        target.textContent = '';
+      }
+    }
+
+    function showAlert(targetId, message, type) {
+      if (window.FFUI && FFUI.showAlert) {
+        FFUI.showAlert(targetId, message, type);
+        return;
+      }
+
+      var target = byId(targetId);
+      if (target) {
+        target.className = 'alert alert-' + (type || 'info') + ' show';
+        target.textContent = message;
+      }
+    }
+
+    function showToast(message, type) {
+      if (window.FFUI && FFUI.showToast) {
+        FFUI.showToast(message, type);
+      }
+    }
+
+    function statusBadge(status) {
+      if (window.FFUI && FFUI.statusBadge) {
+        return FFUI.statusBadge(status);
+      }
+
+      var safeStatus = escapeHTML(status || 'pending');
+      return '<span class="badge badge-' + safeStatus + '">' + safeStatus + '</span>';
+    }
+
+    function formatDate(value) {
+      if (window.FFUI && FFUI.formatDate) {
+        return FFUI.formatDate(value);
+      }
+
+      var date = new Date(value);
+      return Number.isNaN(date.getTime()) ? 'TBD' : date.toLocaleString('en-IN');
+    }
+
+    function emptyState(title, detail) {
+      if (window.FFUI && FFUI.emptyState) {
+        return FFUI.emptyState(title, detail);
+      }
+
+      return '<div class="empty-state"><h3>' + escapeHTML(title) + '</h3><p>' + escapeHTML(detail || '') + '</p></div>';
+    }
+
+    function spinner(label) {
+      if (window.FFUI && FFUI.spinner) {
+        return FFUI.spinner(label);
+      }
+
+      return '<p>' + escapeHTML(label || 'Loading') + '</p>';
+    }
+
+    function setSubmitting(isSubmitting) {
+      var button = byId('submit-request-btn');
+      if (!button) return;
+
+      if (isSubmitting) {
+        button.dataset.originalHtml = button.innerHTML;
+        button.disabled = true;
+        button.innerHTML = '<span class="mini-spinner" aria-hidden="true"></span>Submitting';
+        return;
+      }
+
+      button.disabled = false;
+      button.innerHTML = button.dataset.originalHtml || '<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Submit Request';
+    }
+
+    function resetPreview() {
+      var preview = byId('screenshot-preview');
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        previewUrl = '';
+      }
+
+      if (preview) {
+        preview.removeAttribute('src');
+        preview.classList.remove('show');
+      }
+
+      byId('file-name').textContent = 'No file selected';
+    }
+
+    function resetTopupForm() {
+      byId('topup-form').reset();
+      byId('coins-requested').value = '';
+      byId('inr-amount').value = '';
+      setTransactionIdError('');
+      resetPreview();
+      clearAlert('form-alert');
+    }
+
+    function resetSelection() {
+      selectedPackage = null;
+      document.querySelectorAll('.coin-package').forEach(function (button) {
+        button.classList.remove('selected');
+        button.setAttribute('aria-pressed', 'false');
+      });
+      byId('selected-coins').textContent = 'Select package';
+      byId('selected-inr').textContent = '--';
+      byId('payment-instructions').textContent = 'Select a coin package to open the QR code popup. After payment, enter the transaction ID and upload your screenshot here.';
+      closeQRModal();
+      resetTopupForm();
+    }
+
+    function updateQRModal(inrAmount) {
+      var qrFrame = byId('modal-qr-frame');
+      var qrImage = byId('modal-qr-image');
+      qrFrame.classList.remove('is-missing');
+      qrImage.alt = 'UPI QR code for ' + formatINR(inrAmount) + ' coin package';
+      qrImage.src = '/images/qr-' + inrAmount + '.png';
+      byId('qr-modal-instructions').textContent = 'Scan this QR code with any UPI app and pay exactly ' + formatINR(inrAmount) + '.';
+    }
+
+    function openQRModal() {
+      var modal = byId('qr-modal');
+      modal.hidden = false;
+      window.requestAnimationFrame(function () {
+        modal.classList.add('show');
+      });
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeQRModal() {
+      var modal = byId('qr-modal');
+      if (!modal) return;
+
+      modal.classList.remove('show');
+      document.body.style.overflow = '';
+
+      window.setTimeout(function () {
+        if (!modal.classList.contains('show')) {
+          modal.hidden = true;
+        }
+      }, 180);
+    }
+
+    function showQRSection(coins, inrAmount) {
+      selectedPackage = {
+        coins: Number(coins),
+        inr: Number(inrAmount),
+      };
+
+      byId('coins-requested').value = selectedPackage.coins;
+      byId('inr-amount').value = selectedPackage.inr;
+      byId('selected-coins').textContent = formatCoins(selectedPackage.coins);
+      byId('selected-inr').textContent = formatINR(selectedPackage.inr);
+      byId('payment-instructions').textContent = 'Scan this QR code with any UPI app, pay exactly ' + formatINR(selectedPackage.inr) + ', then upload screenshot.';
+      updateQRModal(selectedPackage.inr);
+      clearAlert('alert');
+      clearAlert('form-alert');
+      openQRModal();
+    }
+
+    function handlePackageClick(button) {
+      var coins = Number(button.dataset.coins);
+      var inrAmount = Number(button.dataset.inr);
+
+      if (allowedPackages[inrAmount] !== coins) {
+        showAlert('alert', 'Invalid coin package selected. Please refresh and try again.', 'error');
+        return;
+      }
+
+      document.querySelectorAll('.coin-package').forEach(function (item) {
+        item.classList.toggle('selected', item === button);
+        item.setAttribute('aria-pressed', item === button ? 'true' : 'false');
+      });
+
+      showQRSection(coins, inrAmount);
+    }
+
+    function getSelectedScreenshot() {
+      var input = byId('payment-screenshot');
+      return input && input.files ? input.files[0] : null;
+    }
+
+    function validateScreenshot(file) {
+      if (!file) {
+        return 'Please upload a payment screenshot.';
+      }
+
+      if (!/^image\/(png|jpe?g|webp)$/i.test(file.type)) {
+        return 'Please upload a PNG, JPG, or WEBP screenshot.';
+      }
+
+      if (file.size > maxScreenshotBytes) {
+        return 'Screenshot must be 5 MB or smaller.';
+      }
+
+      return '';
+    }
+
+    function previewScreenshot(file) {
+      var preview = byId('screenshot-preview');
+      resetPreview();
+
+      if (!file || !preview) return;
+
+      previewUrl = URL.createObjectURL(file);
+      preview.src = previewUrl;
+      preview.classList.add('show');
+      byId('file-name').textContent = file.name;
+    }
+
+    function handleScreenshotChange() {
+      var file = getSelectedScreenshot();
+      var error = validateScreenshot(file);
+
+      if (error) {
+        resetPreview();
+        if (file) showAlert('form-alert', error, 'error');
+        return;
+      }
+
+      clearAlert('form-alert');
+      previewScreenshot(file);
+    }
+
+    function setTransactionIdError(message) {
+      var input = byId('transaction-id');
+      var error = byId('transaction-id-error');
+
+      if (!input || !error) return;
+
+      input.classList.toggle('input-error', Boolean(message));
+      input.setAttribute('aria-invalid', message ? 'true' : 'false');
+      error.textContent = message || '';
+    }
+
+    function handleTransactionIdInput() {
+      var input = byId('transaction-id');
+      var rawValue = input.value;
+      var numericValue = rawValue.replace(/\D/g, '');
+      var errorMessage = '';
+
+      if (rawValue !== numericValue) {
+        errorMessage = 'Only numbers are allowed (0-9).';
+      }
+
+      if (numericValue.length > 12) {
+        numericValue = numericValue.slice(0, 12);
+        errorMessage = 'Maximum 12 digits allowed.';
+      }
+
+      input.value = numericValue;
+      setTransactionIdError(errorMessage);
+    }
+
+    function validateTransactionId() {
+      var input = byId('transaction-id');
+      var rawValue = input.value;
+      var value = rawValue.trim();
+
+      if (!value) {
+        setTransactionIdError('Transaction ID is required.');
+        input.focus();
+        return '';
+      }
+
+      if (/\D/.test(rawValue)) {
+        setTransactionIdError('Only numbers are allowed (0-9).');
+        input.focus();
+        return '';
+      }
+
+      if (rawValue.length > 12) {
+        setTransactionIdError('Maximum 12 digits allowed.');
+        input.focus();
+        return '';
+      }
+
+      setTransactionIdError('');
+      return rawValue;
+    }
+
+    async function submitTopupRequest(event) {
+      event.preventDefault();
+      clearAlert('form-alert');
+      clearAlert('alert');
+
+      if (!selectedPackage) {
+        showAlert('form-alert', 'Please select a coin package first.', 'error');
+        return;
+      }
+
+      var transactionId = validateTransactionId();
+      if (!transactionId) {
+        return;
+      }
+
+      var file = getSelectedScreenshot();
+      var fileError = validateScreenshot(file);
+      if (fileError) {
+        showAlert('form-alert', fileError, 'error');
+        return;
+      }
+
+      // Field names must match the multer-backed wallet top-up endpoint.
+      var formData = new FormData();
+      formData.append('coinsRequested', String(selectedPackage.coins));
+      formData.append('inrAmount', String(selectedPackage.inr));
+      formData.append('transactionId', transactionId);
+      formData.append('paymentScreenshot', file);
+
+      setSubmitting(true);
+
+      try {
+        await api.post('/wallet/topup-request', formData);
+        showAlert('alert', 'Request submitted. Admin will approve within 6 hours. Your coins will be added automatically after approval.', 'success');
+        showToast('Request submitted for admin approval.', 'success');
+        resetSelection();
+        await loadPurchaseRequests();
+      } catch (error) {
+        showAlert('form-alert', error.message || 'Could not submit request. Please try again.', 'error');
+      } finally {
+        setSubmitting(false);
+      }
+    }
+
+    function formatTransactionType(type) {
+      return String(type || 'transaction')
+        .replace(/_/g, ' ')
+        .replace(/\b\w/g, function (letter) { return letter.toUpperCase(); });
+    }
+
+    function transactionAmountMarkup(transaction) {
+      var amount = Number(transaction.amount || 0);
+      var creditTypes = ['purchase', 'credit', 'welcome_bonus', 'admin_credit', 'refund', 'admin_adjustment', 'coin_purchase', 'prize'];
+      var isCredit = amount >= 0 && creditTypes.indexOf(String(transaction.type || '')) !== -1;
+      var className = isCredit ? 'tx-positive' : 'tx-negative';
+      var prefix = isCredit ? '+' : '';
+      return '<div class="tx-amount ' + className + '">' + prefix + formatCoins(amount) + '</div>';
+    }
+
+    async function loadTransactionHistory() {
+      var target = byId('transaction-history');
+      if (!target) return;
+
+      target.innerHTML = spinner('Loading transactions');
+
+      try {
+        var data = await api.get('/wallet/transactions');
+        var transactions = normalizeList(data, 'transactions', 'data');
+
+        if (!transactions.length) {
+          target.innerHTML = emptyState('No transactions yet', 'Buy coins or join tournaments to start wallet activity.');
+          return;
+        }
+
+        target.innerHTML = transactions.map(function (transaction) {
+          return [
+            '<div class="tx-item">',
+              '<div class="flex-between">',
+                '<div>',
+                  '<div class="card-title">' + escapeHTML(formatTransactionType(transaction.type)) + '</div>',
+                  '<p class="card-meta">' + escapeHTML(transaction.description || 'Wallet transaction') + '</p>',
+                  '<p class="card-meta">' + escapeHTML(formatDate(transaction.timestamp)) + '</p>',
+                '</div>',
+                transactionAmountMarkup(transaction),
+              '</div>',
+            '</div>',
+          ].join('');
+        }).join('');
+      } catch (error) {
+        target.innerHTML = emptyState('Could not load history', error.message || 'Please try again later.');
+      }
+    }
+
+    async function loadPurchaseRequests() {
+      var target = byId('purchase-requests-list');
+      if (!target) return;
+
+      target.innerHTML = spinner('Loading requests');
+
+      try {
+        var data = await api.get('/wallet/purchase-history');
+        var requests = normalizeList(data, 'requests', 'data');
+
+        if (!requests.length) {
+          target.innerHTML = emptyState('No purchase requests yet', 'Your UPI payment submissions will appear here.');
+          return;
+        }
+
+        target.innerHTML = requests.map(function (request) {
+          var coins = Number(request.coinsRequested || request.coinAmount || 0);
+          var inrAmount = Number(request.inrAmount || 0);
+          var status = String(request.status || 'pending').toLowerCase();
+          var created = request.requestedAt || request.createdAt;
+          var txnLine = request.transactionId
+            ? '<p class="card-meta">Txn: ' + escapeHTML(request.transactionId) + '</p>'
+            : '';
+
+          return [
+            '<div class="tx-item">',
+              '<div class="flex-between">',
+                '<div>',
+                  '<div class="card-title">' + escapeHTML(formatCoins(coins)) + ' - ' + escapeHTML(formatINR(inrAmount)) + '</div>',
+                  '<p class="card-meta">' + escapeHTML(formatDate(created)) + '</p>',
+                  txnLine,
+                '</div>',
+                statusBadge(status),
+              '</div>',
+            '</div>',
+          ].join('');
+        }).join('');
+      } catch (error) {
+        target.innerHTML = emptyState('Could not load requests', error.message || 'Please try again later.');
+      }
+    }
+
+    function bindPackageButtons() {
+      document.querySelectorAll('.coin-package').forEach(function (button) {
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', function () {
+          handlePackageClick(button);
+        });
+      });
+    }
+
+    function bindScreenshotInput() {
+      var uploadArea = byId('upload-area');
+      var input = byId('payment-screenshot');
+
+      input.addEventListener('change', handleScreenshotChange);
+
+      ['dragenter', 'dragover'].forEach(function (eventName) {
+        uploadArea.addEventListener(eventName, function (event) {
+          event.preventDefault();
+          uploadArea.classList.add('drag-over');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(function (eventName) {
+        uploadArea.addEventListener(eventName, function (event) {
+          event.preventDefault();
+          uploadArea.classList.remove('drag-over');
+        });
+      });
+
+      uploadArea.addEventListener('drop', function (event) {
+        if (!event.dataTransfer || !event.dataTransfer.files.length) return;
+        input.files = event.dataTransfer.files;
+        handleScreenshotChange();
+      });
+    }
+
+    function bindQRForm() {
+      byId('transaction-id').addEventListener('input', handleTransactionIdInput);
+      byId('topup-form').addEventListener('submit', submitTopupRequest);
+      byId('cancel-payment-btn').addEventListener('click', resetSelection);
+    }
+
+    function scrollToPaymentForm() {
+      var section = byId('qr-section');
+      if (section) {
+        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // Focus the transaction ID field after scroll animation
+        window.setTimeout(function () {
+          var txInput = byId('transaction-id');
+          if (txInput) txInput.focus();
+        }, 400);
+      }
+    }
+
+    function bindQRModal() {
+      var modal = byId('qr-modal');
+      var modalImage = byId('modal-qr-image');
+
+      byId('qr-modal-x').addEventListener('click', closeQRModal);
+      byId('qr-modal-close-btn').addEventListener('click', closeQRModal);
+
+      // "I've Paid" button: close modal then scroll to the proof submission form
+      byId('pay-done-btn').addEventListener('click', function () {
+        closeQRModal();
+        window.setTimeout(scrollToPaymentForm, 200);
+      });
+
+      modal.addEventListener('click', function (event) {
+        if (event.target === modal) {
+          closeQRModal();
+        }
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !modal.hidden) {
+          closeQRModal();
+        }
+      });
+
+      modalImage.addEventListener('error', function () {
+        byId('modal-qr-frame').classList.add('is-missing');
+      });
+
+      modalImage.addEventListener('load', function () {
+        byId('modal-qr-frame').classList.remove('is-missing');
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', async function () {
+      bindPackageButtons();
+      bindScreenshotInput();
+      bindQRForm();
+      bindQRModal();
+
+      var user = await requireAuth('login.html');
+      if (!user) return;
+
+      if (window.FFNotifications) {
+        FFNotifications.init(user.uid);
+      }
+
+      await Promise.all([
+        loadTransactionHistory(),
+        loadPurchaseRequests(),
+      ]);
+    });
+  })();
+  </script>
+
+  <footer class="site-footer">
+    <div class="footer-container">
+      <div class="footer-links">
+        <a href="/terms.html">Terms</a> &bull;
+        <a href="/privacy.html">Privacy</a> &bull;
+        <a href="/refund.html">Refunds</a> &bull;
+        <a href="/responsible-gaming.html">Responsible Gaming</a> &bull;
+        <a href="/grievance.html">Grievance</a>
+      </div>
+      <div class="footer-contact">
+        <span>Contact us</span>
+        <a href="https://www.instagram.com/arena_tournament_1" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+          <i class="fab fa-instagram"></i>
+        </a>
+      </div>
+      <div class="footer-copyright">&copy; 2026 FF Arena - Skill-Based Esports Platform</div>
+    </div>
+  </footer>
+</body>
+</html>

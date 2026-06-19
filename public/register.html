@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - FF Arena</title>
+  <link rel="preload" as="image" href="images/hero.jpg" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand">
+      <img src="images/logo.png" alt="FF Arena" class="nav-logo">
+    </a>
+    <a href="profile.html" class="wallet-badge" id="wallet-badge">Coins <span id="wallet-balance">0</span></a>
+    <div id="auth-nav"></div>
+  </nav>
+  <section class="hero-section" aria-label="FF Arena hero">
+    <div class="hero-content">
+      <h1 class="hero-title">ENTER THE BATTLE</h1>
+    </div>
+  </section>
+
+  <main class="container">
+    <section class="page-header text-center">
+      <p class="eyebrow">New Player</p>
+      <h1>Register</h1>
+      <p>Verify your Gmail to unlock your 100 coin welcome bonus.</p>
+    </section>
+
+    <div class="auth-card">
+      <div id="alert" class="alert"></div>
+      <form id="register-form" autocomplete="on">
+        <div class="form-group">
+          <label for="name">Player Name</label>
+          <input class="form-control" type="text" id="name" name="name" autocomplete="name" required>
+        </div>
+        <div class="form-group">
+          <label for="gamingUid">Gaming UID</label>
+          <input class="form-control" type="text" id="gamingUid" name="gamingUid" placeholder="8-20 character UID" minlength="8" maxlength="20" required>
+          <p class="field-error" id="gamingUid-error"></p>
+        </div>
+        <div class="form-group">
+          <label for="email">Gmail Address</label>
+          <input class="form-control" type="email" id="email" name="email" placeholder="yourname@gmail.com" autocomplete="email" required>
+          <p class="field-error" id="email-error"></p>
+        </div>
+        <div class="form-group">
+          <label for="mobile">Mobile Number</label>
+          <input class="form-control" type="tel" id="mobile" name="mobile" placeholder="10-digit mobile number" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required>
+          <p class="field-error" id="mobile-error"></p>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="password-wrapper">
+            <input class="form-control" type="password" id="password" name="password" autocomplete="new-password" minlength="8" required>
+            <i class="fa-solid fa-eye password-toggle" id="toggle-password"></i>
+          </div>
+          <div class="password-criteria">
+            <div class="criteria-item" id="crit-length"><i class="fa-regular fa-circle"></i> At least 8 characters</div>
+            <div class="criteria-item" id="crit-upper"><i class="fa-regular fa-circle"></i> One uppercase letter</div>
+            <div class="criteria-item" id="crit-lower"><i class="fa-regular fa-circle"></i> One lowercase letter</div>
+            <div class="criteria-item" id="crit-number"><i class="fa-regular fa-circle"></i> One number</div>
+            <div class="criteria-item" id="crit-special"><i class="fa-regular fa-circle"></i> One special character</div>
+          </div>
+        </div>
+        <button class="btn-primary" type="submit" id="register-btn">Send OTP</button>
+      </form>
+      <div id="registration-otp-step" class="hidden" aria-live="polite">
+        <div class="profile-check mb-2">
+          <div class="card-title">Verify Gmail</div>
+          <p class="card-meta">Enter the 6-digit OTP sent to <span id="registration-email-label"></span>.</p>
+        </div>
+        <div class="form-group">
+          <label for="registration-otp">Email OTP</label>
+          <input class="form-control" type="text" id="registration-otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code">
+        </div>
+        <div class="button-row">
+          <button class="btn-primary" type="button" id="verify-registration-btn">Verify & Create Account</button>
+          <button class="btn-secondary" type="button" id="resend-registration-otp">Resend OTP</button>
+        </div>
+      </div>
+      <a class="btn-secondary btn-sm mt-2" href="login.html">I already have an account</a>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="index.html"><i class="fa-solid fa-trophy"></i>Tournaments</a>
+    <a href="buy-coins.html"><i class="fa-solid fa-coins"></i>Buy Coins</a>
+    <a href="submit-result.html"><i class="fa-solid fa-upload"></i>Submit</a>
+    <a href="profile.html"><i class="fa-solid fa-user"></i>Profile</a>
+  </nav>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/wallet.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/ui-effects.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    var MOBILE_REGEX = /^[6-9][0-9]{9}$/;
+    var GMAIL_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9.]*@gmail\.com$/;
+    var GAMING_UID_REGEX = /^[a-zA-Z0-9]{8,20}$/;
+    var pendingRegistration = null;
+    var resendTimer = null;
+
+    function setFieldError(field, message) {
+      var input = document.getElementById(field);
+      var error = document.getElementById(field + '-error');
+      if (error) error.textContent = message || '';
+      if (input) input.classList.toggle('input-error', Boolean(message));
+    }
+
+    function validateProfileFields() {
+      var gamingUid = document.getElementById('gamingUid').value.trim();
+      var email = document.getElementById('email').value.trim().toLowerCase();
+      var mobile = document.getElementById('mobile').value.trim();
+      var valid = true;
+
+      setFieldError('gamingUid', '');
+      setFieldError('email', '');
+      setFieldError('mobile', '');
+
+      if (!GAMING_UID_REGEX.test(gamingUid)) {
+        setFieldError('gamingUid', 'Gaming UID must be alphanumeric and 8-20 characters.');
+        valid = false;
+      }
+
+      if (!GMAIL_REGEX.test(email)) {
+        setFieldError('email', 'Enter a valid Gmail address ending with @gmail.com.');
+        valid = false;
+      }
+
+      if (!MOBILE_REGEX.test(mobile)) {
+        setFieldError('mobile', 'Enter a valid 10-digit Indian mobile number.');
+        valid = false;
+      }
+
+      return valid;
+    }
+
+    function collectRegistrationPayload() {
+      var emailValue = document.getElementById('email').value.trim().toLowerCase();
+
+      return {
+        name: document.getElementById('name').value.trim(),
+        gameId: '',
+        gamingUid: document.getElementById('gamingUid').value.trim(),
+        email: emailValue,
+        gmail: emailValue,
+        mobile: document.getElementById('mobile').value.trim(),
+        password: document.getElementById('password').value,
+      };
+    }
+
+    function startOtpCooldown(button) {
+      var seconds = 60;
+      if (resendTimer) {
+        window.clearInterval(resendTimer);
+      }
+
+      button.disabled = true;
+      button.textContent = 'Resend in ' + seconds + 's';
+
+      resendTimer = window.setInterval(function () {
+        seconds -= 1;
+        if (seconds <= 0) {
+          window.clearInterval(resendTimer);
+          resendTimer = null;
+          button.disabled = false;
+          button.textContent = 'Resend OTP';
+          return;
+        }
+
+        button.textContent = 'Resend in ' + seconds + 's';
+      }, 1000);
+    }
+
+    async function sendRegistrationOtp(button) {
+      var sent = false;
+      FFUI.setButtonLoading(button, true, 'Sending OTP');
+
+      try {
+        await api.publicPost('/send-registration-otp', {
+          email: pendingRegistration.email,
+        });
+
+        document.getElementById('register-form').classList.add('hidden');
+        document.getElementById('registration-otp-step').classList.remove('hidden');
+        document.getElementById('registration-email-label').textContent = pendingRegistration.email;
+        document.getElementById('registration-otp').focus();
+        FFUI.showAlert('alert', 'OTP sent. Check your Gmail inbox.', 'success');
+        sent = true;
+      } finally {
+        FFUI.setButtonLoading(button, false);
+      }
+
+      if (sent) {
+        startOtpCooldown(document.getElementById('resend-registration-otp'));
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async function () {
+      await redirectIfLoggedIn('index.html');
+
+      var togglePassword = document.getElementById('toggle-password');
+      var passwordInput = document.getElementById('password');
+      
+      var critLength = document.getElementById('crit-length');
+      var critUpper = document.getElementById('crit-upper');
+      var critLower = document.getElementById('crit-lower');
+      var critNumber = document.getElementById('crit-number');
+      var critSpecial = document.getElementById('crit-special');
+
+      function updateCriteria(element, met) {
+        element.classList.toggle('met', met);
+        var icon = element.querySelector('i');
+        if (met) {
+          icon.className = 'fa-solid fa-check-circle';
+        } else {
+          icon.className = 'fa-regular fa-circle';
+        }
+      }
+
+      passwordInput.addEventListener('input', function() {
+        var val = passwordInput.value;
+        updateCriteria(critLength, val.length >= 8);
+        updateCriteria(critUpper, /[A-Z]/.test(val));
+        updateCriteria(critLower, /[a-z]/.test(val));
+        updateCriteria(critNumber, /[0-9]/.test(val));
+        updateCriteria(critSpecial, /[^A-Za-z0-9]/.test(val));
+      });
+
+      if (togglePassword) {
+        togglePassword.addEventListener('click', function () {
+          var passwordInput = document.getElementById('password');
+          if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            togglePassword.classList.remove('fa-eye');
+            togglePassword.classList.add('fa-eye-slash');
+          } else {
+            passwordInput.type = 'password';
+            togglePassword.classList.remove('fa-eye-slash');
+            togglePassword.classList.add('fa-eye');
+          }
+        });
+      }
+
+      var form = document.getElementById('register-form');
+      var button = document.getElementById('register-btn');
+      var verifyButton = document.getElementById('verify-registration-btn');
+      var resendButton = document.getElementById('resend-registration-otp');
+
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        FFUI.clearAlert('alert');
+
+        if (!validateProfileFields()) {
+          FFUI.showAlert('alert', 'Please fix the highlighted fields.', 'error');
+          return;
+        }
+
+        var pVal = passwordInput.value;
+        var pMet = pVal.length >= 8 && /[A-Z]/.test(pVal) && /[a-z]/.test(pVal) && /[0-9]/.test(pVal) && /[^A-Za-z0-9]/.test(pVal);
+        
+        if (!pMet) {
+          FFUI.showAlert('alert', 'Password does not meet requirements.', 'error');
+          return;
+        }
+
+        pendingRegistration = collectRegistrationPayload();
+
+        try {
+          await sendRegistrationOtp(button);
+        } catch (error) {
+          FFUI.showAlert('alert', error.message, 'error');
+        }
+      });
+
+      resendButton.addEventListener('click', async function () {
+        if (!pendingRegistration) {
+          FFUI.showAlert('alert', 'Fill the registration form first.', 'error');
+          return;
+        }
+
+        FFUI.clearAlert('alert');
+
+        try {
+          await sendRegistrationOtp(resendButton);
+        } catch (error) {
+          FFUI.showAlert('alert', error.message, 'error');
+        }
+      });
+
+      verifyButton.addEventListener('click', async function () {
+        FFUI.clearAlert('alert');
+
+        if (!pendingRegistration) {
+          FFUI.showAlert('alert', 'Registration details were lost. Please start again.', 'error');
+          return;
+        }
+
+        var otp = document.getElementById('registration-otp').value.trim();
+        if (!/^[0-9]{6}$/.test(otp)) {
+          FFUI.showAlert('alert', 'Enter the 6-digit OTP.', 'error');
+          return;
+        }
+
+        FFUI.setButtonLoading(verifyButton, true, 'Verifying');
+
+        try {
+          await api.publicPost('/verify-registration-otp', Object.assign({}, pendingRegistration, {
+            otp: otp,
+          }));
+
+          FFUI.showToast('Account created. 100 coins added.', 'success');
+          FFUI.showAlert('alert', 'Email verified and account created. Redirecting to login...', 'success');
+          window.setTimeout(function () {
+            window.location.href = 'login.html';
+          }, 1300);
+        } catch (error) {
+          FFUI.showAlert('alert', error.message, 'error');
+        } finally {
+          FFUI.setButtonLoading(verifyButton, false);
+        }
+      });
+    });
+  </script>
+<footer class="site-footer">
+  <div class="footer-container">
+    <div class="footer-links">
+      <a href="/terms.html">Terms</a> •
+      <a href="/privacy.html">Privacy</a> •
+      <a href="/refund.html">Refunds</a> •
+      <a href="/responsible-gaming.html">Responsible Gaming</a> •
+      <a href="/grievance.html">Grievance</a>
+    </div>
+    <div class="footer-contact">
+      <span>Contact us</span>
+      <a href="https://www.instagram.com/arena_tournament_1" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+        <i class="fab fa-instagram"></i>
+      </a>
+    </div>
+    <div class="footer-disclaimer">
+    </div>
+    <div class="footer-copyright">
+      © 2026 FF Arena – Skill‑Based Esports Platform
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: rgba(10, 12, 16, 0.95);
+    border-top: 1px solid #2a2e3a;
+    padding: 20px 16px;
+    margin-top: 40px;
+    font-size: 0.8rem;
+    text-align: center;
+  }
+  .footer-container {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  .footer-links a {
+    color: #a0a4b8;
+    text-decoration: none;
+    margin: 0 4px;
+  }
+  .footer-links a:hover {
+    color: #00f0ff;
+    text-decoration: underline;
+  }
+  .footer-disclaimer {
+    color: #ffaa44;
+    margin: 12px 0 8px;
+    font-size: 0.75rem;
+  }
+  .footer-copyright {
+    color: #6c7080;
+    font-size: 0.7rem;
+  }
+</style>
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Submit Result - FF Arena</title>
+  <link rel="preload" as="image" href="images/hero.jpg" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand">
+      <img src="images/logo.png" alt="FF Arena" class="nav-logo">
+    </a>
+    <a href="profile.html" class="wallet-badge" id="wallet-badge">Coins <span id="wallet-balance">0</span></a>
+    <div id="auth-nav"></div>
+  </nav>
+  <section class="hero-section" aria-label="FF Arena hero">
+    <div class="hero-content">
+      <h1 class="hero-title">ENTER THE BATTLE</h1>
+    </div>
+  </section>
+
+  <main class="container">
+    <section class="page-header">
+      <p class="eyebrow">Match Proof</p>
+      <h1>Submit Result</h1>
+      <p>Upload the scoreboard screenshot for admin verification.</p>
+    </section>
+
+    <div class="form-panel">
+      <div id="alert" class="alert"></div>
+      <form id="submit-form">
+        <div class="form-group">
+          <label for="tournamentId">Tournament</label>
+          <select class="form-control" id="tournamentId" required>
+            <option value="">Loading tournaments...</option>
+          </select>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="kills">Kills</label>
+            <input class="form-control" type="number" id="kills" min="0" value="0">
+          </div>
+          <div class="form-group">
+            <label for="placement">Placement</label>
+            <input class="form-control" type="number" id="placement" min="0" value="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="screenshot">Screenshot</label>
+          <label class="file-upload" for="screenshot">
+            <span>
+              <span class="file-title">Upload result screenshot</span>
+              <p class="file-name" id="file-label">PNG, JPG, JPEG, or WEBP</p>
+            </span>
+            <input type="file" id="screenshot" accept="image/*" required>
+          </label>
+        </div>
+        <button class="btn-primary" type="submit" id="submit-btn">Submit Result</button>
+      </form>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="index.html"><i class="fa-solid fa-trophy"></i>Tournaments</a>
+    <a href="buy-coins.html"><i class="fa-solid fa-coins"></i>Buy Coins</a>
+    <a href="submit-result.html"><i class="fa-solid fa-upload"></i>Submit</a>
+    <a href="profile.html"><i class="fa-solid fa-user"></i>Profile</a>
+  </nav>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/wallet.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/ui-effects.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    var selectedTournamentId = new URLSearchParams(window.location.search).get('id');
+
+    async function loadTournamentOptions() {
+      var select = document.getElementById('tournamentId');
+
+      try {
+        var data = await api.publicGet('/tournaments');
+        var tournaments = data.tournaments || data.data || [];
+
+        if (!tournaments.length) {
+          select.innerHTML = '<option value="">No tournaments available</option>';
+          return;
+        }
+
+        select.innerHTML = '<option value="">Select tournament</option>' + tournaments.map(function (tournament) {
+          var selected = tournament.id === selectedTournamentId ? ' selected' : '';
+          return '<option value="' + FFUI.escapeHTML(tournament.id) + '"' + selected + '>' +
+            FFUI.escapeHTML(tournament.name || tournament.id) +
+            '</option>';
+        }).join('');
+      } catch (error) {
+        select.innerHTML = '<option value="">Could not load tournaments</option>';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async function () {
+      var user = await requireAuth('login.html');
+      if (!user) return;
+
+      await loadTournamentOptions();
+
+      document.getElementById('screenshot').addEventListener('change', function (event) {
+        var file = event.target.files && event.target.files[0];
+        document.getElementById('file-label').textContent = file ? file.name : 'PNG, JPG, JPEG, or WEBP';
+      });
+
+      document.getElementById('submit-form').addEventListener('submit', async function (event) {
+        event.preventDefault();
+
+        var button = document.getElementById('submit-btn');
+        var file = document.getElementById('screenshot').files[0];
+        var tournamentId = document.getElementById('tournamentId').value;
+
+        if (!file || !tournamentId) {
+          FFUI.showAlert('alert', 'Choose a tournament and screenshot.', 'error');
+          return;
+        }
+
+        var formData = new FormData();
+        formData.append('tournamentId', tournamentId);
+        formData.append('kills', document.getElementById('kills').value || '0');
+        formData.append('placement', document.getElementById('placement').value || '0');
+        formData.append('screenshot', file);
+
+        FFUI.clearAlert('alert');
+        FFUI.setButtonLoading(button, true, 'Uploading');
+
+        try {
+          var data = await api.post('/results/submit', formData);
+          FFUI.showAlert('alert', data.message || 'Result submitted.', 'success');
+          FFUI.showToast('Result submitted.', 'success');
+          event.target.reset();
+          document.getElementById('file-label').textContent = 'PNG, JPG, JPEG, or WEBP';
+          if (selectedTournamentId) {
+            document.getElementById('tournamentId').value = selectedTournamentId;
+          }
+        } catch (error) {
+          FFUI.showAlert('alert', error.message, 'error');
+        } finally {
+          FFUI.setButtonLoading(button, false);
+        }
+      });
+    });
+  </script>
+<footer class="site-footer">
+  <div class="footer-container">
+    <div class="footer-links">
+      <a href="/terms.html">Terms</a> •
+      <a href="/privacy.html">Privacy</a> •
+      <a href="/refund.html">Refunds</a> •
+      <a href="/responsible-gaming.html">Responsible Gaming</a> •
+      <a href="/grievance.html">Grievance</a>
+    </div>
+    <div class="footer-contact">
+      <span>Contact us</span>
+      <a href="https://www.instagram.com/arena_tournament_1" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+        <i class="fab fa-instagram"></i>
+      </a>
+    </div>
+    <div class="footer-disclaimer">
+    </div>
+    <div class="footer-copyright">
+      © 2026 FF Arena – Skill‑Based Esports Platform
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: rgba(10, 12, 16, 0.95);
+    border-top: 1px solid #2a2e3a;
+    padding: 20px 16px;
+    margin-top: 40px;
+    font-size: 0.8rem;
+    text-align: center;
+  }
+  .footer-container {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  .footer-links a {
+    color: #a0a4b8;
+    text-decoration: none;
+    margin: 0 4px;
+  }
+  .footer-links a:hover {
+    color: #00f0ff;
+    text-decoration: underline;
+  }
+  .footer-disclaimer {
+    color: #ffaa44;
+    margin: 12px 0 8px;
+    font-size: 0.75rem;
+  }
+  .footer-copyright {
+    color: #6c7080;
+    font-size: 0.7rem;
+  }
+</style>
+</body>
+</html>

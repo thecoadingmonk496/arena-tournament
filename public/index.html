@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FF Arena - Free Fire Tournaments</title>
+  <meta name="description" content="Join Free Fire tournaments, spend coins, unlock rooms, and submit match results.">
+  <link rel="preload" as="image" href="images/hero.jpg" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand">
+      <img src="images/logo.png" alt="FF Arena" class="nav-logo">
+    </a>
+    <a href="profile.html" class="wallet-badge" id="wallet-badge">Coins <span id="wallet-balance">0</span></a>
+    <div id="auth-nav"></div>
+  </nav>
+
+  <section class="hero-section" aria-label="FF Arena hero">
+    <div class="hero-content">
+      <h1 class="hero-title">ENTER THE BATTLE</h1>
+    </div>
+  </section>
+
+  <main class="container">
+    <section class="hero-strip">
+      <p class="eyebrow">Free Fire Tournament Platform</p>
+      <h1 class="glitch-title" data-text="FF Arena">FF Arena</h1>
+      <p>Enter coin-based rooms, compete in squads or solo matches, and claim verified rewards.</p>
+      <div class="hero-actions">
+        <a class="btn-primary btn-sm" href="#tournaments-list">Find Match</a>
+        <a class="btn-secondary btn-sm" href="buy-coins.html">Top Up Coins</a>
+      </div>
+      <div class="quick-stats" id="arena-stats">
+        <div class="quick-stat"><span>Tournaments</span><strong>--</strong></div>
+        <div class="quick-stat"><span>Prize Pool</span><strong>--</strong></div>
+        <div class="quick-stat"><span>Open Slots</span><strong>--</strong></div>
+      </div>
+    </section>
+
+    <div id="alert" class="alert"></div>
+    <section id="tournaments-list" aria-live="polite"></section>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="index.html"><i class="fa-solid fa-trophy"></i>Tournaments</a>
+    <a href="buy-coins.html"><i class="fa-solid fa-coins"></i>Buy Coins</a>
+    <a href="submit-result.html"><i class="fa-solid fa-upload"></i>Submit</a>
+    <a href="profile.html"><i class="fa-solid fa-user"></i>Profile</a>
+  </nav>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/wallet.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/ui-effects.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/notifications.js"></script>
+  <script>
+    function tournamentLimit(tournament) {
+      return Number(tournament.playerLimit || tournament.maxPlayers || 0);
+    }
+
+    function renderArenaStats(tournaments) {
+      var totalPrize = tournaments.reduce(function (sum, tournament) {
+        return sum + Number(tournament.prizePool || 0);
+      }, 0);
+      var openSlots = tournaments.reduce(function (sum, tournament) {
+        var limit = tournamentLimit(tournament);
+        return sum + Math.max(0, limit - Number(tournament.currentPlayers || 0));
+      }, 0);
+
+      document.getElementById('arena-stats').innerHTML = [
+        '<div class="quick-stat"><span>Tournaments</span><strong>' + tournaments.length + '</strong></div>',
+        '<div class="quick-stat"><span>Prize Pool</span><strong>' + FFUI.formatCoins(totalPrize) + '</strong></div>',
+        '<div class="quick-stat"><span>Open Slots</span><strong>' + openSlots + '</strong></div>',
+      ].join('');
+    }
+
+    function renderTournamentCard(tournament) {
+      var limit = tournamentLimit(tournament);
+      var current = Number(tournament.currentPlayers || 0);
+      var status = tournament.status || 'upcoming';
+      var matchTime = tournament.matchTime || tournament.startTime;
+      var progress = limit ? Math.min(100, Math.round((current / limit) * 100)) : 0;
+      var name = tournament.name || 'Untitled Tournament';
+      var mode = tournament.mode || 'squad';
+      var map = tournament.mapName || 'Free Fire';
+
+      var resultBoxHtml = (tournament.finalised && tournament.resultDescription) ? [
+        '<div class="tournament-result-box" style="margin-top: 10px; padding: 8px; background: rgba(0,212,255,0.1); border-radius: 5px; color: #fff;">',
+        '<strong>🏆 Results:</strong> <span id="result-text" style="white-space: pre-wrap;">' + FFUI.escapeHTML(tournament.resultDescription) + '</span>',
+        '</div>'
+      ].join('') : '';
+
+      return [
+        '<a class="card tournament-card arena-tournament-card" href="tournament.html?id=' + encodeURIComponent(tournament.id) + '">',
+        '<div class="card-header">',
+        '<div>',
+        '<div class="card-title">' + FFUI.escapeHTML(name) + '</div>',
+        '<div class="tournament-tags">',
+        '<span class="mode-chip mode-chip-hot">' + FFUI.escapeHTML(mode) + '</span>',
+        '<span class="mode-chip">' + FFUI.escapeHTML(map) + '</span>',
+        '</div>',
+        '</div>',
+        FFUI.statusBadge(status),
+        '</div>',
+        '<div class="card-stats">',
+        '<div class="stat"><span class="stat-label">Entry</span><span class="stat-value">' + FFUI.formatCoins(tournament.entryFee) + '</span></div>',
+        '<div class="stat"><span class="stat-label">Prize</span><span class="stat-value">' + FFUI.formatCoins(tournament.prizePool) + '</span></div>',
+        '<div class="stat"><span class="stat-label">Players</span><span class="stat-value">' + current + '/' + (limit || '--') + '</span></div>',
+        '</div>',
+        '<p class="card-meta arena-tournament-time">Match time: ' + FFUI.formatDate(matchTime) + '</p>',
+        resultBoxHtml,
+        '</a>',
+      ].join('');
+    }
+
+    async function loadTournaments() {
+      var list = document.getElementById('tournaments-list');
+      list.innerHTML = FFUI.spinner('Loading tournaments');
+
+      try {
+        var data = await api.publicGet('/tournaments');
+        var tournaments = data.tournaments || data.data || [];
+        renderArenaStats(tournaments);
+
+        if (!tournaments.length) {
+          list.innerHTML = FFUI.emptyState('No tournaments yet', 'New rooms will appear here.');
+          return;
+        }
+
+        list.innerHTML = tournaments.map(renderTournamentCard).join('');
+      } catch (error) {
+        list.innerHTML = FFUI.emptyState('Could not load tournaments', error.message);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      loadTournaments();
+      // Init notification bell when user is authenticated
+      if (window.firebase) {
+        firebase.auth().onAuthStateChanged(function (user) {
+          if (user && window.FFNotifications) FFNotifications.init(user.uid);
+        });
+      }
+    });
+  </script>
+<footer class="site-footer">
+  <div class="footer-container">
+    <div class="footer-links">
+      <a href="/terms.html">Terms</a> •
+      <a href="/privacy.html">Privacy</a> •
+      <a href="/refund.html">Refunds</a> •
+      <a href="/responsible-gaming.html">Responsible Gaming</a> •
+      <a href="/grievance.html">Grievance</a>
+    </div>
+    <div class="footer-contact">
+      <span>Contact us</span>
+      <a href="https://www.instagram.com/arena_tournament_1" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+        <i class="fab fa-instagram"></i>
+      </a>
+    </div>
+    <div class="footer-disclaimer">
+    </div>
+    <div class="footer-copyright">
+      © 2026 FF Arena – Skill‑Based Esports Platform
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: rgba(10, 12, 16, 0.95);
+    border-top: 1px solid #2a2e3a;
+    padding: 20px 16px;
+    margin-top: 40px;
+    font-size: 0.8rem;
+    text-align: center;
+  }
+  .footer-container {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  .footer-links a {
+    color: #a0a4b8;
+    text-decoration: none;
+    margin: 0 4px;
+  }
+  .footer-links a:hover {
+    color: #00f0ff;
+    text-decoration: underline;
+  }
+  .footer-disclaimer {
+    color: #ffaa44;
+    margin: 12px 0 8px;
+    font-size: 0.75rem;
+  }
+  .footer-copyright {
+    color: #6c7080;
+    font-size: 0.7rem;
+  }
+</style>
+</body>
+</html>

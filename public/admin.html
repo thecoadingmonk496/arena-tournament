@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - FF Arena</title>
+  <link rel="preload" as="image" href="images/hero.jpg" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .purchase-panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.045);
+    }
+
+    .purchase-panel-header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .purchase-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .purchase-proof-btn {
+      display: grid;
+      gap: 6px;
+      justify-items: center;
+      width: 122px;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.055);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .purchase-proof-btn:hover,
+    .purchase-proof-btn:focus-visible {
+      border-color: var(--cyan);
+      box-shadow: var(--shadow-cyan);
+      outline: none;
+    }
+
+    .purchase-proof-thumb {
+      display: block;
+      width: 104px;
+      height: 104px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: rgba(0, 0, 0, 0.28);
+    }
+
+    .purchase-proof-btn span {
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .purchase-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .purchase-meta-grid .stat {
+      margin: 0;
+    }
+
+    @media (max-width: 640px) {
+      .purchase-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .purchase-proof-btn {
+        width: 100%;
+        justify-items: start;
+      }
+
+      .purchase-proof-thumb {
+        width: 100%;
+        height: 180px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand">
+      <img src="images/logo.png" alt="FF Arena" class="nav-logo">
+    </a>
+    <a href="profile.html" class="wallet-badge" id="wallet-badge">Coins <span id="wallet-balance">0</span></a>
+    <div id="auth-nav"></div>
+  </nav>
+  <section class="hero-section" aria-label="FF Arena hero">
+    <div class="hero-content">
+      <h1 class="hero-title">ENTER THE BATTLE</h1>
+    </div>
+  </section>
+
+  <main class="container container-wide">
+    <section class="page-header">
+      <p class="eyebrow">Control Panel</p>
+      <h1>Admin Dashboard</h1>
+      <p id="admin-meta">Checking admin access...</p>
+    </section>
+
+    <div id="alert" class="alert"></div>
+    <section id="no-access" class="data-panel hidden">
+      <div class="empty-state">
+        <div class="empty-mark">403</div>
+        <h3>Admin access required</h3>
+        <p>This email is not listed in ADMIN_EMAIL.</p>
+      </div>
+    </section>
+
+    <section id="admin-content" class="hidden">
+      <div class="quick-stats" id="admin-stats">
+        <div class="quick-stat"><span>Users</span><strong>--</strong></div>
+        <div class="quick-stat"><span>Pending Results</span><strong>--</strong></div>
+        <div class="quick-stat"><span>Pending Purchases</span><strong>--</strong></div>
+      </div>
+
+      <div class="tabs mt-2">
+        <button class="tab active" type="button" data-tab="tab-tournaments">Tournaments</button>
+        <button class="tab" type="button" data-tab="tab-purchases">Coin Purchases</button>
+        <button class="tab" type="button" data-tab="tab-withdrawals">Withdrawals</button>
+        <button class="tab" type="button" data-tab="tab-submissions">Results</button>
+        <button class="tab" type="button" data-tab="tab-users">Users</button>
+      </div>
+
+      <section id="tab-tournaments" class="tab-content active">
+        <div class="form-panel">
+          <div class="card-header mb-2">
+            <div>
+              <div class="card-title">Create Tournament</div>
+              <p class="card-meta">New room entry for players</p>
+            </div>
+          </div>
+          <form id="create-tournament-form">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="t-name">Name</label>
+                <input class="form-control" type="text" id="t-name" required>
+              </div>
+              <div class="form-group">
+                <label for="t-time">Match Time</label>
+                <input class="form-control" type="datetime-local" id="t-time" required>
+              </div>
+              <div class="form-group">
+                <label for="tournament-type">Tournament Type</label>
+                <select class="form-control" id="tournament-type" name="type" onchange="onTypeChange()">
+                  <option value="solo" selected>Solo</option>
+                  <option value="duo">Duo</option>
+                  <option value="squad">Squad</option>
+                </select>
+              </div>
+              <div class="form-group" id="t-max-teams-group">
+                <label for="t-max-teams">Team Slots</label>
+                <input class="form-control" type="number" id="t-max-teams" min="1" max="12" value="12">
+                <p class="card-meta" id="t-team-summary">Solo uses individual player slots.</p>
+              </div>
+              <div class="form-group">
+                <label for="t-fee">Entry Fee</label>
+                <input class="form-control" type="number" id="t-fee" min="0" value="0" required>
+              </div>
+              <div class="form-group">
+                <label for="t-prize">Prize Pool</label>
+                <input class="form-control" type="number" id="t-prize" min="0" value="0" required>
+              </div>
+              <div class="form-group">
+                <label for="t-limit">Player Limit</label>
+                <input class="form-control" type="number" id="t-limit" min="2" value="48" required>
+              </div>
+              <div class="form-group">
+                <label for="t-mode">Mode</label>
+                <select class="form-control" id="t-mode">
+                  <option value="solo">Solo</option>
+                  <option value="duo">Duo</option>
+                  <option value="squad" selected>Squad</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="t-map">Map</label>
+              <input class="form-control" type="text" id="t-map" placeholder="Bermuda">
+            </div>
+            <div class="form-group">
+              <label for="t-description">Description</label>
+              <textarea class="form-control" id="t-description"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="t-banner">Banner Image <span class="card-meta">(optional · JPG/PNG/WEBP · max 2 MB)</span></label>
+              <label class="banner-upload-label" for="t-banner" id="t-banner-drop">
+                <img id="t-banner-preview" class="banner-preview-img" alt="Preview" style="display:none">
+                <span id="t-banner-placeholder"><i class="fa-solid fa-image"></i> Choose banner image</span>
+                <input type="file" id="t-banner" accept="image/jpeg,image/png,image/webp" style="display:none">
+              </label>
+            </div>
+            <button class="btn-primary" type="submit" id="create-btn">Create Tournament</button>
+          </form>
+        </div>
+        <div id="admin-tournaments"></div>
+      </section>
+
+      <section id="tab-purchases" class="tab-content">
+        <div class="purchase-panel-header">
+          <div>
+            <div class="card-title">Coin Purchases</div>
+            <p>Manual UPI top-up requests with screenshot proof and transaction ID.</p>
+          </div>
+          <button class="btn-secondary btn-sm" type="button" id="refresh-purchases-btn">Refresh</button>
+        </div>
+        <div id="admin-purchases"></div>
+      </section>
+
+      <section id="tab-withdrawals" class="tab-content">
+        <div id="admin-withdrawals"></div>
+      </section>
+
+      <section id="tab-submissions" class="tab-content">
+        <div class="form-panel">
+          <div class="card-header mb-2">
+            <div>
+              <div class="card-title">Finalise Tournament</div>
+              <p class="card-meta">Finalise the tournament to publish results.</p>
+            </div>
+          </div>
+          <div class="form-grid-1">
+            <div class="form-group">
+              <label for="submission-tournament-select">Tournament</label>
+              <select class="form-control" id="submission-tournament-select">
+                <option value="">Loading tournaments...</option>
+              </select>
+            </div>
+          </div>
+          <div class="button-row mt-2">
+            <button class="btn-secondary btn-sm" type="button" id="refresh-submissions-btn">Refresh Submissions</button>
+            <button class="btn-success btn-sm" type="button" id="finalise-selected-btn">Finalise Tournament</button>
+          </div>
+        </div>
+        <div id="rank-alert" class="alert"></div>
+        <div id="admin-submissions"></div>
+      </section>
+
+      <section id="tab-users" class="tab-content">
+        <div class="user-search-bar" style="margin-bottom: 1rem; display: flex; gap: 0.5rem; align-items: center;">
+          <input type="text" id="user-search-input" placeholder="Search by Gaming UID..." style="flex: 1; padding: 0.5rem; background: #1a1a2e; border: 1px solid #00d4ff; color: white; border-radius: 5px;">
+          <button id="user-search-btn" onclick="filterUsersByUID()" style="padding: 0.5rem 1rem; background: #00d4ff; color: black; border: none; border-radius: 5px; cursor: pointer;">Search</button>
+          <button id="user-search-clear" onclick="clearUserSearch()" style="padding: 0.5rem 1rem; background: #ff00ff; color: white; border: none; border-radius: 5px; cursor: pointer;">Clear</button>
+        </div>
+        <div id="admin-users"></div>
+      </section>
+    </section>
+  </main>
+
+  <div class="modal-overlay" id="finalise-modal" role="dialog" aria-modal="true" style="display: none;">
+    <div class="modal-content" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Finalise Tournament</h3>
+        <button class="modal-close" id="close-finalise-modal" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="modal-result-description">Winner Announcement (optional, max 500 characters)</label>
+          <textarea class="form-control" id="modal-result-description" rows="4" maxlength="500" placeholder="e.g., 1st: squadX, 2nd: squadY…"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer button-row">
+        <button class="btn-secondary" type="button" id="cancel-finalise-btn">Cancel</button>
+        <button class="btn-success" type="button" id="submit-finalise-btn">Submit & Finalise</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="image-modal" role="dialog" aria-modal="true">
+    <img id="modal-image" src="" alt="Preview">
+  </div>
+
+  <!-- ─────────────── Edit Tournament Modal ─────────────── -->
+  <div class="modal-overlay edit-modal-overlay" id="edit-tournament-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="edit-modal-box">
+      <div class="card-header mb-2" style="display:flex;align-items:center;justify-content:space-between">
+        <div class="card-title" id="edit-modal-title">Edit Tournament</div>
+        <button class="btn-secondary btn-sm" type="button" id="edit-modal-close">✕ Close</button>
+      </div>
+      <div id="edit-alert" class="alert" style="display:none"></div>
+      <form id="edit-tournament-form" autocomplete="off">
+        <input type="hidden" id="edit-t-id">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="edit-t-name">Name</label>
+            <input class="form-control" type="text" id="edit-t-name" required>
+          </div>
+          <div class="form-group">
+            <label for="edit-t-time">Match Date &amp; Time</label>
+            <input class="form-control" type="datetime-local" id="edit-t-time" required>
+          </div>
+          <div class="form-group">
+            <label for="edit-t-fee">Entry Fee (coins)</label>
+            <input class="form-control" type="number" id="edit-t-fee" min="0">
+          </div>
+          <div class="form-group">
+            <label for="edit-t-prize">Prize Pool (coins)</label>
+            <input class="form-control" type="number" id="edit-t-prize" min="0">
+          </div>
+          <div class="form-group">
+            <label for="edit-t-limit">Player Limit</label>
+            <input class="form-control" type="number" id="edit-t-limit" min="2">
+          </div>
+          <div class="form-group">
+            <label for="edit-t-mode">Mode</label>
+            <select class="form-control" id="edit-t-mode">
+              <option value="solo">Solo</option>
+              <option value="duo">Duo</option>
+              <option value="squad">Squad</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-t-map">Map</label>
+          <input class="form-control" type="text" id="edit-t-map" placeholder="Bermuda">
+        </div>
+        <div class="form-group">
+          <label for="edit-t-description">Description</label>
+          <textarea class="form-control" id="edit-t-description" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Banner Image <span class="card-meta">(optional · replaces existing)</span></label>
+          <img id="edit-current-banner" class="banner-preview-img" alt="Current banner" style="display:none">
+          <label class="banner-upload-label" for="edit-t-banner" id="edit-banner-drop">
+            <img id="edit-banner-preview" class="banner-preview-img" alt="New banner preview" style="display:none">
+            <span id="edit-banner-placeholder"><i class="fa-solid fa-image"></i> Upload new banner</span>
+            <input type="file" id="edit-t-banner" accept="image/jpeg,image/png,image/webp" style="display:none">
+          </label>
+        </div>
+        <button class="btn-primary" type="submit" id="edit-save-btn">Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a href="index.html"><i class="fa-solid fa-trophy"></i>Tournaments</a>
+    <a href="buy-coins.html"><i class="fa-solid fa-coins"></i>Buy Coins</a>
+    <a href="submit-result.html"><i class="fa-solid fa-upload"></i>Submit</a>
+    <a href="profile.html"><i class="fa-solid fa-user"></i>Profile</a>
+  </nav>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/wallet.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/ui-effects.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/notifications.js"></script>
+  <script>
+    function coinsToINR(amount) {
+      return (Number(amount || 0) / 100).toFixed(2);
+    }
+
+    var PRIZE_DISTRIBUTION = {
+      1: 0.4,
+      2: 0.2,
+      3: 0.1,
+      4: 0.05,
+      5: 0.05,
+      6: 0.05,
+      7: 0.05,
+      8: 0.05,
+    };
+    var adminTournamentsCache = [];
+    var selectedSubmissionTournamentId = '';
+
+    function tournamentTeamSize(type) {
+      if (type === 'duo') return 2;
+      if (type === 'squad') return 4;
+      return null;
+    }
+
+    function onTypeChange() {
+      var typeInput = document.getElementById('tournament-type');
+      var modeInput = document.getElementById('t-mode');
+      var limitInput = document.getElementById('t-limit');
+      var maxTeamsInput = document.getElementById('t-max-teams');
+      var maxTeamsGroup = document.getElementById('t-max-teams-group');
+      var summary = document.getElementById('t-team-summary');
+      if (!typeInput || !limitInput || !maxTeamsInput) return;
+
+      var type = typeInput.value || 'solo';
+      var teamSize = tournamentTeamSize(type);
+      var maxTeams = Math.max(1, Math.min(12, Number(maxTeamsInput.value || 12)));
+      maxTeamsInput.value = maxTeams;
+
+      if (modeInput) {
+        modeInput.value = type;
+      }
+
+      if (teamSize) {
+        limitInput.value = teamSize * maxTeams;
+        limitInput.readOnly = true;
+        if (maxTeamsGroup) maxTeamsGroup.classList.remove('hidden');
+        if (summary) summary.textContent = maxTeams + ' team slots x ' + teamSize + ' players = ' + (teamSize * maxTeams) + ' players.';
+      } else {
+        limitInput.readOnly = false;
+        if (maxTeamsGroup) maxTeamsGroup.classList.add('hidden');
+        if (summary) summary.textContent = 'Solo uses individual player slots.';
+      }
+    }
+
+    function setupTabs() {
+      document.querySelectorAll('.tab').forEach(function (button) {
+        button.addEventListener('click', function () {
+          document.querySelectorAll('.tab').forEach(function (tab) {
+            tab.classList.remove('active');
+          });
+          document.querySelectorAll('.tab-content').forEach(function (content) {
+            content.classList.remove('active');
+          });
+          button.classList.add('active');
+          document.getElementById(button.dataset.tab).classList.add('active');
+        });
+      });
+    }
+
+    function showImage(url) {
+      document.getElementById('modal-image').src = url;
+      document.getElementById('image-modal').classList.add('show');
+    }
+
+    function renderStats(stats) {
+      document.getElementById('admin-stats').innerHTML = [
+        '<div class="quick-stat"><span>Users</span><strong>' + FFUI.escapeHTML(stats.totalUsers || 0) + '</strong></div>',
+        '<div class="quick-stat"><span>Pending Results</span><strong>' + FFUI.escapeHTML(stats.pendingSubmissions || 0) + '</strong></div>',
+        '<div class="quick-stat"><span>Pending Purchases</span><strong>' + FFUI.escapeHTML(stats.pendingPurchases || 0) + '</strong></div>',
+      ].join('');
+    }
+
+    function renderTournament(tournament) {
+      var limit = Number(tournament.playerLimit || tournament.maxPlayers || 0);
+      var bannerThumb = tournament.bannerUrl
+        ? '<img src="' + FFUI.escapeHTML(tournament.bannerUrl) + '" class="tournament-card-banner" alt="Banner" loading="lazy">'
+        : '';
+      return [
+        '<div class="admin-item" data-id="' + FFUI.escapeHTML(tournament.id) + '">',
+        bannerThumb,
+        '<div class="flex-between">',
+        '<div>',
+        '<div class="card-title">' + FFUI.escapeHTML(tournament.name || 'Tournament') + '</div>',
+        '<p class="card-meta">Entry ' + FFUI.formatCoins(tournament.entryFee) + ' / Prize ' + FFUI.formatCoins(tournament.prizePool) + ' / Players ' + FFUI.escapeHTML(tournament.currentPlayers || 0) + '/' + (limit || '--') + '</p>',
+        '<p class="card-meta">' + FFUI.formatDate(tournament.matchTime || tournament.startTime) + (tournament.finalised ? ' / Finalised' : '') + '</p>',
+        '</div>',
+        FFUI.statusBadge(tournament.finalised ? 'finalised' : (tournament.status || 'upcoming')),
+        '</div>',
+        '<div class="admin-actions mt-2">',
+        '<input class="form-control" data-field="roomId" type="text" placeholder="Room ID" value="' + FFUI.escapeHTML(tournament.roomId || '') + '">',
+        '<input class="form-control" data-field="roomPassword" type="text" placeholder="Password" value="' + FFUI.escapeHTML(tournament.roomPassword || '') + '">',
+        '<select class="form-control" data-field="status">',
+        ['upcoming', 'full', 'ongoing', 'completed', 'cancelled'].map(function (status) {
+          return '<option value="' + status + '"' + (status === tournament.status ? ' selected' : '') + '>' + status + '</option>';
+        }).join(''),
+        '</select>',
+        '<button class="btn-primary btn-sm" type="button" data-action="update-tournament">Save Room</button>',
+        '<button class="btn-outline btn-sm" type="button" data-action="edit-tournament">&#9998; Edit</button>',
+        tournament.finalised ? '<button class="btn-secondary btn-sm" type="button" disabled>Finalised</button>' : '<button class="btn-success btn-sm" type="button" data-action="finalise-tournament">Finalise</button>',
+        '<button class="btn-danger btn-sm" type="button" data-action="delete-tournament">Delete</button>',
+        '</div>',
+        '</div>',
+      ].join('');
+    }
+
+    function renderPurchase(request) {
+      var coins = Number(request.coinsRequested || request.coinAmount || 0);
+      var imgUrl = request.paymentScreenshotUrl || request.screenshotUrl || '';
+      var txnId = request.transactionId || 'Not saved';
+      var upiId = request.senderUpiId || '--';
+      var status = request.status || 'pending';
+      var created = request.createdAt || request.requestedAt || request.submittedAt;
+      var player = request.userName || request.userEmail || 'Player';
+      var emailLine = request.userEmail ? '<p class="card-meta">' + FFUI.escapeHTML(request.userEmail) + '</p>' : '';
+      var thumbnail = imgUrl
+        ? '<button class="purchase-proof-btn" type="button" data-action="show-image" data-img="' + FFUI.escapeHTML(imgUrl) + '"><img class="purchase-proof-thumb" src="' + FFUI.escapeHTML(imgUrl) + '" alt="Payment screenshot proof"><span>Open Screenshot</span></button>'
+        : '<div class="card-meta">No screenshot uploaded</div>';
+
+      return [
+        '<div class="admin-item" data-id="' + FFUI.escapeHTML(request.id) + '">',
+        '<div class="purchase-grid">',
+        '<div>',
+        '<div class="flex-between">',
+        '<div>',
+        '<div class="card-title">' + FFUI.escapeHTML(player) + '</div>',
+        emailLine,
+        '</div>',
+        FFUI.statusBadge(status),
+        '</div>',
+        '<div class="purchase-meta-grid">',
+        '<div class="stat"><span class="stat-label">Coins</span><span class="stat-value">' + FFUI.formatCoins(coins) + '</span></div>',
+        '<div class="stat"><span class="stat-label">INR Paid</span><span class="stat-value">&#8377;' + FFUI.escapeHTML(request.inrAmount || 0) + '</span></div>',
+        '<div class="stat"><span class="stat-label">Transaction ID</span><span class="stat-value">' + FFUI.escapeHTML(txnId) + '</span></div>',
+        '<div class="stat"><span class="stat-label">Requested</span><span class="stat-value">' + FFUI.escapeHTML(FFUI.formatDate(created)) + '</span></div>',
+        '</div>',
+        '<p class="card-meta">Sender UPI: ' + FFUI.escapeHTML(upiId) + '</p>',
+        '</div>',
+        thumbnail,
+        '</div>',
+        '<div class="admin-actions mt-2">',
+        status === 'pending' ? '<button class="btn-success btn-sm" type="button" data-action="approve-purchase">Approve</button>' : '',
+        status === 'pending' ? '<button class="btn-danger btn-sm" type="button" data-action="reject-purchase">Reject</button>' : '',
+        '</div>',
+        '</div>',
+      ].join('');
+    }
+
+    function renderWithdrawal(request) {
+      var amount = Number(request.amount || 0);
+      var inrAmount = coinsToINR(amount);
+      var upiId = request.upiId || '--';
+
+      return [
+        '<div class="admin-item" data-id="' + FFUI.escapeHTML(request.id) + '">',
+        '<div class="flex-between">',
+        '<div>',
+        '<div class="card-title">' + FFUI.escapeHTML(request.userEmail || request.userName || 'Player') + '</div>',
+        '<p class="card-meta">' + FFUI.formatCoins(amount) + ' / &#8377;' + inrAmount + '</p>',
+        '<p class="card-meta">UPI ' + FFUI.escapeHTML(upiId) + '</p>',
+        '<p class="card-meta">Requested ' + FFUI.formatDate(request.createdAt) + '</p>',
+        '</div>',
+        FFUI.statusBadge(request.status || 'pending'),
+        '</div>',
+        '<div class="admin-actions mt-2">',
+        request.status === 'pending' ? '<button class="btn-success btn-sm" type="button" data-action="pay-withdrawal" data-inr="' + FFUI.escapeHTML(inrAmount) + '" data-upi="' + FFUI.escapeHTML(upiId) + '">Mark as Paid</button>' : '',
+        '</div>',
+        '</div>',
+      ].join('');
+    }
+
+    function rankOptions(currentRank, disabled) {
+      var current = Number(currentRank || 0);
+      var options = ['<option value="">No rank</option>'];
+      for (var rank = 1; rank <= 8; rank += 1) {
+        options.push('<option value="' + rank + '"' + (rank === current ? ' selected' : '') + '>Rank ' + rank + ' - ' + Math.round(PRIZE_DISTRIBUTION[rank] * 100) + '%</option>');
+      }
+
+      return '<select class="form-control" data-field="rank"' + (disabled ? ' disabled' : '') + '>' + options.join('') + '</select>';
+    }
+
+    function renderRankSubmission(submission, tournament) {
+      var rank = Number(submission.rank || 0);
+      var prizePool = Number(tournament.prizePool || 0);
+      var dist = tournament.prizeDistribution || PRIZE_DISTRIBUTION;
+      var prize = rank ? Math.floor(prizePool * (dist[rank] || 0)) : 0;
+      var finalised = Boolean(tournament.finalised);
+      var isVerified = submission.status === 'verified' || Boolean(submission.winner);
+      var isRejected = submission.status === 'rejected';
+      var isPending = submission.status === 'pending' && !isVerified && !isRejected;
+
+      // Build manual coins input
+      var coinsInputId = 'verify-coins-' + submission.id;
+      var coinsInputHtml = [
+        '<input type="number" class="form-control" id="' + coinsInputId + '" data-field="reward" placeholder="Enter coins to award" ' + (finalised || isVerified ? ' disabled' : '') + ' style="max-width: 200px;">'
+      ];
+
+      // Prize preview line
+      var prizePreview;
+      if (isVerified) {
+        prizePreview = '<p class="card-meta" style="color:var(--success)">✓ Winner – Prize credited: ' + FFUI.formatCoins(submission.prizeAmount || submission.reward || 0) + '</p>';
+      } else {
+        prizePreview = '<p class="card-meta">Enter coins manually</p>';
+      }
+
+      return [
+        '<div class="admin-item" data-id="' + FFUI.escapeHTML(submission.id) + '">',
+        '<div class="flex-between">',
+        '<div>',
+        '<div class="card-title">' + FFUI.escapeHTML(submission.userName || submission.userEmail || 'Player') + '</div>',
+        '<p class="card-meta">' + FFUI.escapeHTML(submission.tournamentName || tournament.name || 'Tournament') + ' / Game ID ' + FFUI.escapeHTML(submission.userGameId || '--') + '</p>',
+        '<p class="card-meta">Kills ' + FFUI.escapeHTML(submission.kills || 0) + ' / Placement ' + FFUI.escapeHTML(submission.placement || 0) + '</p>',
+        prizePreview,
+        '</div>',
+        FFUI.statusBadge(isVerified ? (finalised ? 'winner' : 'verified') : (submission.status || 'pending')),
+        '</div>',
+        '<div class="admin-actions mt-2">',
+        submission.screenshotUrl ? '<button class="btn-secondary btn-sm" type="button" data-action="show-image" data-img="' + FFUI.escapeHTML(submission.screenshotUrl) + '">View Screenshot</button>' : '',
+        coinsInputHtml.join(''),
+        (isPending && !finalised) ? '<button class="btn-success btn-sm" type="button" data-action="verify-submission">Verify &amp; Award Prize</button>' : '',
+        (isPending && !finalised) ? '<button class="btn-danger btn-sm" type="button" data-action="reject-submission">Reject</button>' : '',
+        (isVerified && !submission.paymentSent) ? '<button class="btn-outline btn-sm" type="button" data-action="mark-payment">Mark Paid</button>' : '',
+        '</div>',
+        '</div>',
+      ].join('');
+    }
+
+    function renderUser(user) {
+      var isDisabled = user.disabled === true;
+      var statusBadge = isDisabled ? '<span class="status-badge" style="background:var(--danger);color:white;">Deactivated</span>' : '';
+
+      return [
+        '<div class="admin-item" data-id="' + FFUI.escapeHTML(user.uid || user.id) + '" style="' + (isDisabled ? 'opacity: 0.6;' : '') + '">',
+        '<div class="flex-between">',
+        '<div>',
+        '<div class="card-title">' + FFUI.escapeHTML(user.name || 'Player') + ' ' + statusBadge + '</div>',
+        '<p class="card-meta">' + FFUI.escapeHTML(user.email || '') + ' / Game ID ' + FFUI.escapeHTML(user.gamingUid || user.gameId || '--') + '</p>',
+        '<p class="card-meta">Balance ' + FFUI.formatCoins(user.walletBalance || 0) + '</p>',
+        '</div>',
+        '</div>',
+        '<div class="admin-actions mt-2">',
+        '<input class="form-control" data-field="amount" type="number" placeholder="+/- coins">',
+        '<input class="form-control" data-field="reason" type="text" placeholder="Reason" value="Admin adjustment">',
+        '<button class="btn-primary btn-sm" type="button" data-action="adjust-user">Adjust</button>',
+        '<button class="btn-danger btn-sm" type="button" data-action="delete-user">Delete</button>',
+        '</div>',
+        '</div>',
+      ].join('');
+    }
+
+    function selectedSubmissionTournament() {
+      return adminTournamentsCache.find(function (tournament) {
+        return tournament.id === selectedSubmissionTournamentId;
+      }) || null;
+    }
+
+    function renderSubmissionTournamentPicker() {
+      var select = document.getElementById('submission-tournament-select');
+      if (!select) return;
+
+      if (!adminTournamentsCache.length) {
+        select.innerHTML = '<option value="">No tournaments available</option>';
+        selectedSubmissionTournamentId = '';
+        document.getElementById('rank-prize-summary') ? document.getElementById('rank-prize-summary').textContent = 'No tournament' : null;
+        return;
+      }
+
+      if (!selectedSubmissionTournamentId || !adminTournamentsCache.some(function (tournament) {
+        return tournament.id === selectedSubmissionTournamentId;
+      })) {
+        selectedSubmissionTournamentId = adminTournamentsCache[0].id;
+      }
+
+      select.innerHTML = adminTournamentsCache.map(function (tournament) {
+        return '<option value="' + FFUI.escapeHTML(tournament.id) + '"' + (tournament.id === selectedSubmissionTournamentId ? ' selected' : '') + '>' +
+          FFUI.escapeHTML((tournament.finalised ? '[Finalised] ' : '') + (tournament.name || 'Tournament')) +
+          '</option>';
+      }).join('');
+
+      var tournament = selectedSubmissionTournament();
+      document.getElementById('finalise-selected-btn').disabled = !tournament || Boolean(tournament.finalised);
+    }
+
+    function validateRankAssignments(requireAllRanks) {
+      var rankCounts = {};
+      var duplicates = [];
+
+      document.querySelectorAll('#admin-submissions [data-field="rank"]').forEach(function (select) {
+        var rank = select.value;
+        if (!rank) return;
+        rankCounts[rank] = (rankCounts[rank] || 0) + 1;
+        if (rankCounts[rank] === 2) duplicates.push(rank);
+      });
+
+      if (duplicates.length) {
+        FFUI.showAlert('rank-alert', 'Duplicate ranks are not allowed: ' + duplicates.join(', ') + '.', 'error');
+        return false;
+      }
+
+      // Removed mandatory rank check as per user request
+
+      FFUI.clearAlert('rank-alert');
+      return true;
+    }
+
+    async function finaliseTournament(tournamentId) {
+      var tournament = adminTournamentsCache.find(function (item) {
+        return item.id === tournamentId;
+      });
+      var label = tournament ? tournament.name : 'this tournament';
+      var msg = 'Finalise "' + label + '" and publish the winner announcement? This CANNOT be undone.';
+
+      if (!window.confirm(msg)) return;
+
+      var modal = document.getElementById('finalise-modal');
+      var descInput = document.getElementById('modal-result-description');
+      if (descInput) descInput.value = '';
+      if (modal) modal.style.display = 'flex';
+    }
+
+    async function submitFinaliseTournament(tournamentId) {
+      var btn = document.getElementById('submit-finalise-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Finalising…'; }
+
+      var resultDescription = document.getElementById('modal-result-description') ? document.getElementById('modal-result-description').value : '';
+
+      try {
+        var result = await api.post('/admin/tournaments/' + encodeURIComponent(tournamentId) + '/finalise', {
+          resultDescription: resultDescription
+        });
+        var totalAwarded = (result.awarded || []).reduce(function (sum, w) { return sum + (w.amount || 0); }, 0);
+        FFUI.showToast(
+          'Tournament finalised! ' + totalAwarded + ' coins distributed across ' + (result.awarded || []).length + ' winners.',
+          'success'
+        );
+        FFUI.clearAlert('rank-alert');
+        var modal = document.getElementById('finalise-modal');
+        if (modal) modal.style.display = 'none';
+        
+        await loadTournaments();
+        selectedSubmissionTournamentId = tournamentId;
+        await loadSubmissions();
+        await loadUsers();
+        await loadStats();
+      } catch (error) {
+        throw error;
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Submit & Finalise'; }
+      }
+    }
+
+    async function loadStats() {
+      try {
+        var data = await api.get('/admin/stats');
+        renderStats(data.data || {});
+      } catch (error) {
+        FFUI.showToast(error.message, 'error');
+      }
+    }
+
+    async function loadTournaments() {
+      var target = document.getElementById('admin-tournaments');
+      target.innerHTML = FFUI.spinner('Loading tournaments');
+      try {
+        var data = await api.get('/admin/tournaments');
+        var tournaments = data.tournaments || data.data || [];
+        adminTournamentsCache = tournaments;
+        renderSubmissionTournamentPicker();
+        target.innerHTML = tournaments.length ? tournaments.map(renderTournament).join('') : FFUI.emptyState('No tournaments', '');
+      } catch (error) {
+        target.innerHTML = FFUI.emptyState('Could not load tournaments', error.message);
+      }
+    }
+
+    async function loadPurchases() {
+      var target = document.getElementById('admin-purchases');
+      target.innerHTML = FFUI.spinner('Loading purchase requests');
+      try {
+        var data = await api.get('/admin/purchase-requests');
+        var requests = data.requests || data.data || [];
+        target.innerHTML = requests.length ? requests.map(renderPurchase).join('') : FFUI.emptyState('No purchase requests', '');
+      } catch (error) {
+        target.innerHTML = FFUI.emptyState('Could not load purchases', error.message);
+      }
+    }
+
+    async function loadWithdrawals() {
+      var target = document.getElementById('admin-withdrawals');
+      target.innerHTML = FFUI.spinner('Loading withdrawal requests');
+      try {
+        var data = await api.get('/admin/withdrawals');
+        var requests = data.requests || data.data || [];
+        target.innerHTML = requests.length ? requests.map(renderWithdrawal).join('') : FFUI.emptyState('No pending withdrawals', '');
+      } catch (error) {
+        target.innerHTML = FFUI.emptyState('Could not load withdrawals', error.message);
+      }
+    }
+
+    async function loadSubmissions() {
+      var target = document.getElementById('admin-submissions');
+      target.innerHTML = FFUI.spinner('Loading submissions');
+      try {
+        if (!adminTournamentsCache.length) {
+          var tournamentData = await api.get('/admin/tournaments');
+          adminTournamentsCache = tournamentData.tournaments || tournamentData.data || [];
+        }
+
+        renderSubmissionTournamentPicker();
+
+        if (!selectedSubmissionTournamentId) {
+          target.innerHTML = FFUI.emptyState('No tournament selected', 'Create a tournament first.');
+          return;
+        }
+
+        var data = await api.get('/admin/tournaments/' + encodeURIComponent(selectedSubmissionTournamentId) + '/submissions');
+        var submissions = data.submissions || data.data || [];
+        var tournament = data.tournament || selectedSubmissionTournament() || {};
+        target.innerHTML = submissions.length
+          ? submissions.map(function (submission) {
+            return renderRankSubmission(submission, tournament);
+          }).join('')
+          : FFUI.emptyState('No submissions', 'Player result submissions for the selected tournament will appear here.');
+      } catch (error) {
+        target.innerHTML = FFUI.emptyState('Could not load submissions', error.message);
+      }
+    }
+
+    var adminUsersCache = [];
+
+    function renderUsersList(usersArray) {
+      var target = document.getElementById('admin-users');
+      target.innerHTML = usersArray.length ? usersArray.map(renderUser).join('') : FFUI.emptyState('No users found', '');
+    }
+
+    function filterUsersByUID() {
+      var input = document.getElementById('user-search-input');
+      if (!input) return;
+      var term = input.value.trim().toLowerCase();
+      if (!term) {
+        renderUsersList(adminUsersCache);
+        return;
+      }
+      var filtered = adminUsersCache.filter(function (u) {
+        var gamingUid = String(u.gamingUid || u.gameId || '').toLowerCase();
+        var sysUid = String(u.uid || u.id || '').toLowerCase();
+        var email = String(u.email || '').toLowerCase();
+        var name = String(u.name || '').toLowerCase();
+        
+        return gamingUid.indexOf(term) !== -1 || 
+               sysUid.indexOf(term) !== -1 || 
+               email.indexOf(term) !== -1 || 
+               name.indexOf(term) !== -1;
+      });
+      renderUsersList(filtered);
+    }
+
+    function clearUserSearch() {
+      var input = document.getElementById('user-search-input');
+      if (input) input.value = '';
+      renderUsersList(adminUsersCache);
+    }
+
+    async function loadUsers() {
+      var target = document.getElementById('admin-users');
+      target.innerHTML = FFUI.spinner('Loading users');
+      try {
+        var data = await api.get('/admin/users');
+        adminUsersCache = data.users || data.data || [];
+        renderUsersList(adminUsersCache);
+      } catch (error) {
+        target.innerHTML = FFUI.emptyState('Could not load users', error.message);
+      }
+    }
+
+    async function refreshAdmin() {
+      await Promise.all([
+        loadStats(),
+        loadTournaments(),
+        loadPurchases(),
+        loadWithdrawals(),
+        loadSubmissions(),
+        loadUsers(),
+      ]);
+    }
+
+    document.addEventListener('DOMContentLoaded', async function () {
+      setupTabs();
+      onTypeChange();
+      document.getElementById('t-max-teams').addEventListener('input', onTypeChange);
+      var user = await requireAuth('login.html');
+      if (!user) return;
+
+      try {
+        var me = await api.get('/admin/me');
+        if (!me.isAdmin) {
+          document.getElementById('no-access').classList.remove('hidden');
+          document.getElementById('admin-meta').textContent = me.email || 'Not an admin';
+          return;
+        }
+
+        document.getElementById('admin-meta').textContent = me.email;
+        document.getElementById('admin-content').classList.remove('hidden');
+        // Init notification bell for admin
+        if (window.FFNotifications) FFNotifications.init(user.uid);
+        await refreshAdmin();
+      } catch (error) {
+        document.getElementById('no-access').classList.remove('hidden');
+        document.getElementById('admin-meta').textContent = error.message;
+      }
+
+      document.getElementById('image-modal').addEventListener('click', function () {
+        document.getElementById('image-modal').classList.remove('show');
+      });
+
+      document.getElementById('create-tournament-form').addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var button = document.getElementById('create-btn');
+        FFUI.setButtonLoading(button, true, 'Creating');
+
+        try {
+          var fd = new FormData();
+          fd.append('name', document.getElementById('t-name').value);
+          fd.append('description', document.getElementById('t-description').value);
+          fd.append('entryFee', document.getElementById('t-fee').value);
+          fd.append('prizePool', document.getElementById('t-prize').value);
+          fd.append('playerLimit', document.getElementById('t-limit').value);
+          fd.append('type', document.getElementById('tournament-type').value);
+          fd.append('maxTeams', document.getElementById('t-max-teams').value);
+          fd.append('matchTime', document.getElementById('t-time').value);
+          fd.append('mode', document.getElementById('t-mode').value);
+          fd.append('mapName', document.getElementById('t-map').value);
+          var bannerFile = document.getElementById('t-banner').files[0];
+          if (bannerFile) fd.append('banner', bannerFile);
+
+          await api.post('/admin/tournaments', fd);
+          FFUI.showToast('Tournament created.', 'success');
+          event.target.reset();
+          onTypeChange();
+          document.getElementById('t-banner-preview').style.display = 'none';
+          document.getElementById('t-banner-placeholder').style.display = '';
+          await loadTournaments();
+          await loadStats();
+        } catch (error) {
+          FFUI.showAlert('alert', error.message, 'error');
+        } finally {
+          FFUI.setButtonLoading(button, false);
+        }
+      });
+
+      // ── Banner image preview (create form) ───────────────────────────────
+      document.getElementById('t-banner').addEventListener('change', function () {
+        var file = this.files[0];
+        var preview = document.getElementById('t-banner-preview');
+        var placeholder = document.getElementById('t-banner-placeholder');
+        if (file) {
+          var reader = new FileReader();
+          reader.onload = function (e) {
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+            placeholder.style.display = 'none';
+          };
+          reader.readAsDataURL(file);
+        } else {
+          preview.style.display = 'none';
+          placeholder.style.display = '';
+        }
+      });
+
+      // ── Edit modal open / populate ────────────────────────────────────────
+      function openEditModal(tournament) {
+        document.getElementById('edit-t-id').value = tournament.id || '';
+        document.getElementById('edit-t-name').value = tournament.name || '';
+        document.getElementById('edit-t-fee').value = tournament.entryFee || 0;
+        document.getElementById('edit-t-prize').value = tournament.prizePool || 0;
+        document.getElementById('edit-t-limit').value = tournament.playerLimit || tournament.maxPlayers || 48;
+        document.getElementById('edit-t-mode').value = tournament.mode || 'solo';
+        document.getElementById('edit-t-map').value = tournament.mapName || '';
+        document.getElementById('edit-t-description').value = tournament.description || '';
+
+        // Convert stored time string to datetime-local format
+        var mt = tournament.matchTime || tournament.startTime || '';
+        if (mt) {
+          try {
+            var d = new Date(mt);
+            if (!isNaN(d)) {
+              var pad = function (n) { return String(n).padStart(2, '0'); };
+              mt = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+                   'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+            }
+          } catch (e) { /* keep as-is */ }
+        }
+        document.getElementById('edit-t-time').value = mt;
+
+        // Show existing banner if any
+        var currentBanner = document.getElementById('edit-current-banner');
+        if (tournament.bannerUrl) {
+          currentBanner.src = tournament.bannerUrl;
+          currentBanner.style.display = 'block';
+        } else {
+          currentBanner.src = '';
+          currentBanner.style.display = 'none';
+        }
+
+        // Reset new-banner preview
+        document.getElementById('edit-banner-preview').style.display = 'none';
+        document.getElementById('edit-banner-placeholder').style.display = '';
+        document.getElementById('edit-t-banner').value = '';
+
+        // Clear error
+        var alertEl = document.getElementById('edit-alert');
+        alertEl.textContent = '';
+        alertEl.style.display = 'none';
+
+        document.getElementById('edit-tournament-modal').classList.add('show');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeEditModal() {
+        document.getElementById('edit-tournament-modal').classList.remove('show');
+        document.body.style.overflow = '';
+      }
+
+      document.getElementById('edit-modal-close').addEventListener('click', closeEditModal);
+      document.getElementById('edit-tournament-modal').addEventListener('click', function (e) {
+        if (e.target === this) closeEditModal();
+      });
+
+      // ── Banner preview (edit modal) ───────────────────────────────────────
+      document.getElementById('edit-t-banner').addEventListener('change', function () {
+        var file = this.files[0];
+        var preview = document.getElementById('edit-banner-preview');
+        var placeholder = document.getElementById('edit-banner-placeholder');
+        if (file) {
+          var reader = new FileReader();
+          reader.onload = function (e) {
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+            placeholder.style.display = 'none';
+          };
+          reader.readAsDataURL(file);
+        } else {
+          preview.style.display = 'none';
+          placeholder.style.display = '';
+        }
+      });
+
+      // ── Edit form submit ──────────────────────────────────────────────────
+      document.getElementById('edit-tournament-form').addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var button = document.getElementById('edit-save-btn');
+        var alertEl = document.getElementById('edit-alert');
+        FFUI.setButtonLoading(button, true, 'Saving');
+        alertEl.style.display = 'none';
+
+        try {
+          var id = document.getElementById('edit-t-id').value;
+          var fd = new FormData();
+          fd.append('name', document.getElementById('edit-t-name').value);
+          fd.append('matchTime', document.getElementById('edit-t-time').value);
+          fd.append('entryFee', document.getElementById('edit-t-fee').value);
+          fd.append('prizePool', document.getElementById('edit-t-prize').value);
+          fd.append('playerLimit', document.getElementById('edit-t-limit').value);
+          fd.append('mode', document.getElementById('edit-t-mode').value);
+          fd.append('mapName', document.getElementById('edit-t-map').value);
+          fd.append('description', document.getElementById('edit-t-description').value);
+          var newBanner = document.getElementById('edit-t-banner').files[0];
+          if (newBanner) fd.append('banner', newBanner);
+
+          await api.put('/admin/tournaments/' + encodeURIComponent(id), fd);
+          FFUI.showToast('Tournament updated.', 'success');
+          closeEditModal();
+          await loadTournaments();
+        } catch (error) {
+          alertEl.textContent = error.message;
+          alertEl.style.display = 'block';
+          alertEl.className = 'alert error';
+        } finally {
+          FFUI.setButtonLoading(button, false);
+        }
+      });
+
+      document.getElementById('submission-tournament-select').addEventListener('change', async function (event) {
+        selectedSubmissionTournamentId = event.target.value;
+        FFUI.clearAlert('rank-alert');
+        await loadSubmissions();
+      });
+
+      document.getElementById('refresh-submissions-btn').addEventListener('click', loadSubmissions);
+      document.getElementById('refresh-purchases-btn').addEventListener('click', loadPurchases);
+
+      document.getElementById('finalise-selected-btn').addEventListener('click', async function () {
+        if (!selectedSubmissionTournamentId) {
+          FFUI.showAlert('rank-alert', 'Select a tournament first.', 'error');
+          return;
+        }
+
+        if (!validateRankAssignments()) return;
+
+        try {
+          await finaliseTournament(selectedSubmissionTournamentId);
+        } catch (error) {
+          FFUI.showAlert('rank-alert', error.message, 'error');
+        }
+      });
+
+      document.getElementById('close-finalise-modal').addEventListener('click', function () {
+        document.getElementById('finalise-modal').style.display = 'none';
+      });
+
+      document.getElementById('cancel-finalise-btn').addEventListener('click', function () {
+        document.getElementById('finalise-modal').style.display = 'none';
+      });
+
+      document.getElementById('submit-finalise-btn').addEventListener('click', async function () {
+        if (!selectedSubmissionTournamentId) return;
+        try {
+          await submitFinaliseTournament(selectedSubmissionTournamentId);
+        } catch (error) {
+          alert(error.message);
+        }
+      });
+
+      document.getElementById('admin-content').addEventListener('click', async function (event) {
+        var button = event.target.closest('[data-action]');
+        if (!button) return;
+
+        var item = button.closest('.admin-item');
+        var id = item ? item.dataset.id : '';
+        var action = button.dataset.action;
+
+        try {
+          if (action === 'show-image') {
+            showImage(button.dataset.img);
+            return;
+          }
+
+          if (action === 'edit-tournament') {
+            var tourney = adminTournamentsCache.find(function (t) { return t.id === id; });
+            if (tourney) openEditModal(tourney);
+            return;
+          }
+
+          if (action === 'update-tournament') {
+            await api.put('/admin/tournaments/' + encodeURIComponent(id), {
+              roomId: item.querySelector('[data-field="roomId"]').value,
+              roomPassword: item.querySelector('[data-field="roomPassword"]').value,
+              status: item.querySelector('[data-field="status"]').value,
+            });
+            FFUI.showToast('Tournament updated.', 'success');
+            await loadTournaments();
+          }
+
+          if (action === 'delete-tournament') {
+            if (!window.confirm('Delete this tournament?')) return;
+            await api.delete('/admin/tournaments/' + encodeURIComponent(id));
+            FFUI.showToast('Tournament deleted.', 'success');
+            await loadTournaments();
+            await loadStats();
+          }
+
+          if (action === 'finalise-tournament') {
+            await finaliseTournament(id);
+          }
+
+          if (action === 'approve-purchase') {
+            if (!window.confirm('Approve this coin purchase and add coins to the user wallet?')) return;
+            await api.post('/admin/purchase-requests/' + encodeURIComponent(id) + '/approve', {});
+            FFUI.showToast('Purchase approved.', 'success');
+            await loadPurchases();
+            await loadUsers();
+            await loadStats();
+          }
+
+          if (action === 'reject-purchase') {
+            if (!window.confirm('Reject this coin purchase request? No coins will be added.')) return;
+            await api.post('/admin/purchase-requests/' + encodeURIComponent(id) + '/reject', {});
+            FFUI.showToast('Purchase rejected.', 'success');
+            await loadPurchases();
+            await loadStats();
+          }
+
+          if (action === 'pay-withdrawal') {
+            if (!window.confirm('Did you send \u20b9' + button.dataset.inr + ' to UPI ' + button.dataset.upi + '?')) return;
+            await api.put('/admin/withdrawals/' + encodeURIComponent(id) + '/pay', {});
+            FFUI.showToast('Withdrawal marked as paid.', 'success');
+            await loadWithdrawals();
+            await loadStats();
+          }
+
+          if (action === 'verify-submission') {
+            var rewardInput = item.querySelector('[data-field="reward"]');
+            var enteredReward = rewardInput ? Number(rewardInput.value || 0) : 0;
+            
+            var confirmMsg = enteredReward > 0
+              ? 'Award ' + enteredReward + ' coins to this player directly? This cannot be undone.'
+              : 'Verify this player with 0 coins? This cannot be undone.';
+              
+            if (!window.confirm(confirmMsg)) return;
+            var verifyResult = await api.put('/admin/submissions/' + encodeURIComponent(id) + '/verify', {
+              status: 'verified',
+              reward: enteredReward,
+            });
+            var awarded = verifyResult.prizeAmount || verifyResult.reward || 0;
+            FFUI.showToast('Submission verified. ' + awarded + ' prize coins credited!', 'success');
+            await loadSubmissions();
+            await loadUsers();
+            await loadStats();
+          }
+
+          if (action === 'reject-submission') {
+            if (!window.confirm('Reject this submission? The player will not receive any prize.')) return;
+            await api.put('/admin/submissions/' + encodeURIComponent(id) + '/verify', {
+              status: 'rejected',
+            });
+            FFUI.showToast('Submission rejected.', 'success');
+            await loadSubmissions();
+            await loadStats();
+          }
+
+          if (action === 'mark-payment') {
+            await api.put('/admin/submissions/' + encodeURIComponent(id) + '/payment-sent', {});
+            FFUI.showToast('Payment marked.', 'success');
+            await loadSubmissions();
+          }
+
+          if (action === 'adjust-user') {
+            await api.post('/admin/users/' + encodeURIComponent(id) + '/add-coins', {
+              amount: item.querySelector('[data-field="amount"]').value,
+              reason: item.querySelector('[data-field="reason"]').value,
+            });
+            FFUI.showToast('Wallet adjusted.', 'success');
+            await loadUsers();
+            await loadStats();
+          }
+
+          if (action === 'delete-user') {
+            if (!window.confirm('Delete this user permanently? They will be completely removed from the system. This cannot be undone.')) return;
+            await api.delete('/admin/users/' + encodeURIComponent(id));
+            FFUI.showToast('User deleted successfully.', 'success');
+            await loadUsers();
+          }
+        } catch (error) {
+          FFUI.showToast(error.message, 'error');
+        }
+      });
+    });
+  </script>
+<footer class="site-footer">
+  <div class="footer-container">
+    <div class="footer-links">
+      <a href="/terms.html">Terms</a> •
+      <a href="/privacy.html">Privacy</a> •
+      <a href="/refund.html">Refunds</a> •
+      <a href="/responsible-gaming.html">Responsible Gaming</a> •
+      <a href="/grievance.html">Grievance</a>
+    </div>
+    <div class="footer-contact">
+      <span>Contact us</span>
+      <a href="https://www.instagram.com/arena_tournament_1" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+        <i class="fab fa-instagram"></i>
+      </a>
+    </div>
+    <div class="footer-disclaimer">
+    </div>
+    <div class="footer-copyright">
+      © 2026 FF Arena – Skill‑Based Esports Platform
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: rgba(10, 12, 16, 0.95);
+    border-top: 1px solid #2a2e3a;
+    padding: 20px 16px;
+    margin-top: 40px;
+    font-size: 0.8rem;
+    text-align: center;
+  }
+  .footer-container {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  .footer-links a {
+    color: #a0a4b8;
+    text-decoration: none;
+    margin: 0 4px;
+  }
+  .footer-links a:hover {
+    color: #00f0ff;
+    text-decoration: underline;
+  }
+  .footer-disclaimer {
+    color: #ffaa44;
+    margin: 12px 0 8px;
+    font-size: 0.75rem;
+  }
+  .footer-copyright {
+    color: #6c7080;
+    font-size: 0.7rem;
+  }
+</style>
+</body>
+</html>

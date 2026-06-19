@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile - FF Arena</title>
+  <link rel="preload" as="image" href="images/hero.jpg" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand">
+      <img src="images/logo.png" alt="FF Arena" class="nav-logo">
+    </a>
+    <a href="profile.html" class="wallet-badge" id="wallet-badge">Coins <span id="wallet-balance">0</span></a>
+    <div id="auth-nav"></div>
+  </nav>
+  <section class="hero-section" aria-label="FF Arena hero">
+    <div class="hero-content">
+      <h1 class="hero-title">ENTER THE BATTLE</h1>
+    </div>
+  </section>
+
+  <main class="container">
+    <section class="page-header">
+      <p class="eyebrow">Player Profile</p>
+      <h1>Profile</h1>
+      <p id="profile-meta">Loading profile...</p>
+    </section>
+
+    <section class="data-panel text-center">
+      <span class="stat-label">Wallet Balance</span>
+      <div class="balance-display"><span id="profile-balance">0</span></div>
+      <a class="btn-primary btn-sm" href="buy-coins.html">Buy Coins</a>
+    </section>
+
+    <div id="profile-warning" class="alert hidden"></div>
+    <section class="form-panel">
+      <div class="card-header mb-2">
+        <div>
+          <div class="card-title">Player Details</div>
+          <p class="card-meta">This verified info is used when you join tournaments.</p>
+        </div>
+      </div>
+      <div id="profile-summary" class="stats-grid mb-2"></div>
+      <div id="profile-alert" class="alert"></div>
+      <form id="profile-form">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="profile-gamingUid">Gaming UID</label>
+            <input class="form-control" type="tel" id="profile-gamingUid" inputmode="numeric" pattern="[0-9]+" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="e.g., 1234567890" minlength="8" maxlength="20" required>
+            <p class="field-error" id="profile-gamingUid-error"></p>
+          </div>
+          <div class="form-group">
+            <label for="profile-gmail">Gmail Address</label>
+            <input class="form-control" type="email" id="profile-gmail" placeholder="yourname@gmail.com" required>
+            <p class="field-error" id="profile-gmail-error"></p>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="profile-mobile">Mobile Number</label>
+          <input class="form-control" type="tel" id="profile-mobile" placeholder="10-digit mobile number" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required>
+          <p class="field-error" id="profile-mobile-error"></p>
+        </div>
+        <button class="btn-primary" type="submit" id="profile-save-btn">Save Profile</button>
+      </form>
+    </section>
+
+    <div class="tabs">
+      <button class="tab active" type="button" data-tab="transactions">Transactions</button>
+      <button class="tab" type="button" data-tab="purchases">Purchases</button>
+      <button class="tab" type="button" data-tab="withdrawals">Withdrawals</button>
+      <button class="tab" type="button" data-tab="submissions">Results</button>
+    </div>
+
+    <section id="transactions" class="tab-content active"></section>
+    <section id="purchases" class="tab-content"></section>
+    <section id="withdrawals" class="tab-content">
+      <div id="withdrawal-alert" class="alert"></div>
+      <div class="form-panel">
+        <div class="card-header mb-2">
+          <div>
+            <div class="card-title">Request Withdrawal</div>
+            <p class="card-meta">100 coins = &#8377;1. Minimum withdrawal is 1,000 coins.</p>
+          </div>
+        </div>
+        <form id="withdrawal-form">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="withdraw-amount">Amount (coins)</label>
+              <input class="form-control" type="number" id="withdraw-amount" min="1000" step="1" placeholder="1000" required>
+            </div>
+            <div class="form-group">
+              <label for="withdraw-upi">UPI ID</label>
+              <input class="form-control" type="text" id="withdraw-upi" placeholder="user@okhdfcbank" autocomplete="off" required>
+            </div>
+          </div>
+          <button class="btn-primary" type="submit" id="withdraw-submit">Submit Withdrawal Request</button>
+        </form>
+      </div>
+      <div class="card-header mb-2">
+        <div>
+          <div class="card-title">Withdrawal History</div>
+          <p class="card-meta">Manual payouts from your coin balance</p>
+        </div>
+      </div>
+      <div id="withdrawal-history"></div>
+    </section>
+    <section id="submissions" class="tab-content"></section>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="index.html"><i class="fa-solid fa-trophy"></i>Tournaments</a>
+    <a href="buy-coins.html"><i class="fa-solid fa-coins"></i>Buy Coins</a>
+    <a href="submit-result.html"><i class="fa-solid fa-upload"></i>Submit</a>
+    <a href="profile.html"><i class="fa-solid fa-user"></i>Profile</a>
+  </nav>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/wallet.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/ui-effects.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    var MIN_WITHDRAWAL_COINS = 1000;
+    var UPI_REGEX = /^[\w.-]{3,}@[\w-]{3,}$/;
+    var GAMING_UID_REGEX = /^[0-9]+$/;
+    var GAMING_UID_ERROR = '🎮 Gaming UID must contain only numbers (0-9). No letters or special characters.';
+    var GMAIL_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9.]*@gmail\.com$/;
+    var MOBILE_REGEX = /^[6-9][0-9]{9}$/;
+    var latestWalletBalance = 0;
+    var historyLoadState = {
+      transactions: { loading: false, loaded: false },
+      purchases: { loading: false, loaded: false },
+      withdrawals: { loading: false, loaded: false },
+      submissions: { loading: false, loaded: false },
+    };
+    var historyToastShown = {};
+
+    function coinsToINR(amount) {
+      return (Number(amount || 0) / 100).toFixed(2);
+    }
+
+    function normalizeList(data, primaryKey, fallbackKey) {
+      if (Array.isArray(data)) return data;
+      if (data && Array.isArray(data[primaryKey])) return data[primaryKey];
+      if (data && fallbackKey && Array.isArray(data[fallbackKey])) return data[fallbackKey];
+      return [];
+    }
+
+    function friendlyHistoryError(error) {
+      var message = String(error && error.message ? error.message : '').toLowerCase();
+      var status = Number(error && error.status);
+
+      if (!navigator.onLine || message.indexOf('failed to fetch') !== -1 || message.indexOf('network') !== -1) {
+        return '🌐 Connection lost. Check your network and retry.';
+      }
+
+      if (status === 401) {
+        return '🔐 Session expired. Please log in again.';
+      }
+
+      if (status === 404) {
+        return '⚠️ Transaction service unavailable. Contact support.';
+      }
+
+      if (status >= 500) {
+        return '💥 Server error. Our tech squad is on it. Try again later.';
+      }
+
+      return '❗ Something went wrong. Please refresh the page.';
+    }
+
+    function renderFriendlyEmpty(target, title, detail) {
+      target.innerHTML = window.FFUI && FFUI.emptyState
+        ? FFUI.emptyState(title, detail)
+        : '<div class="empty-state"><div class="empty-mark">FF</div><h3>' + title + '</h3><p>' + detail + '</p></div>';
+    }
+
+    function renderFriendlyHistoryError(target, error) {
+      var message = friendlyHistoryError(error);
+      renderFriendlyEmpty(target, 'History unavailable', message);
+      if (window.FFUI && FFUI.showToast) {
+        FFUI.showToast(message, 'error');
+      }
+    }
+
+    function classifyHistoryError(error) {
+      var message = String(error && error.message ? error.message : '').toLowerCase();
+      var status = Number(error && (error.status || (error.response && error.response.status)));
+      var hasHttpStatus = Number.isFinite(status) && status > 0;
+
+      if (!hasHttpStatus && (!navigator.onLine ||
+          message.indexOf('failed to fetch') !== -1 ||
+          message.indexOf('networkerror') !== -1 ||
+          message.indexOf('network request failed') !== -1 ||
+          message.indexOf('load failed') !== -1 ||
+          message.indexOf('timeout') !== -1)) {
+        return {
+          key: 'network',
+          message: '🌐 Connection lost. Check your network and retry.',
+          toast: true,
+        };
+      }
+
+      if (status === 401) {
+        return {
+          key: 'unauthorized',
+          message: '🔐 Session expired. Please log in again.',
+          toast: false,
+        };
+      }
+
+      if (message.indexOf('please login first') !== -1 || message.indexOf('login required') !== -1) {
+        return {
+          key: 'login-required',
+          message: '🔐 Please log in to view your profile.',
+          toast: false,
+        };
+      }
+
+      if (status === 404) {
+        return {
+          key: 'missing-service',
+          message: '⚠️ Transaction service unavailable. Contact support.',
+          toast: false,
+        };
+      }
+
+      return {
+        key: 'server',
+        message: '\uD83D\uDEE0\uFE0F We could not load this right now. Try again in a moment.',
+        toast: false,
+      };
+    }
+
+    function historyErrorCopy(scope, error) {
+      var info = classifyHistoryError(error);
+
+      if (scope === 'purchases') {
+        return {
+          title: info.key === 'network' ? 'Purchase log offline' : 'Purchase log warming up',
+          detail: info.key === 'network'
+            ? '\uD83C\uDF10 Your internet blinked while loading coin requests. Reconnect and try this tab again.'
+            : '\uD83D\uDECD\uFE0F Your coin orders are safe. Purchase history is taking a moment to load - try again shortly.',
+          info: info,
+        };
+      }
+
+      if (scope === 'withdrawals') {
+        return {
+          title: info.key === 'network' ? 'Payout log offline' : 'Payout log warming up',
+          detail: info.key === 'network'
+            ? '\uD83C\uDF10 Your internet blinked while loading payouts. Reconnect and try this tab again.'
+            : '\uD83C\uDFE6 Your withdrawal requests are safe. Payout history is taking a moment to load - try again shortly.',
+          info: info,
+        };
+      }
+
+      if (scope === 'submissions') {
+        return {
+          title: info.key === 'network' ? 'Results offline' : 'Results warming up',
+          detail: info.key === 'network'
+            ? '\uD83C\uDF10 Your internet blinked while loading results. Reconnect and try this tab again.'
+            : '\uD83C\uDFC6 Your submissions are safe. Results are taking a moment to load - try again shortly.',
+          info: info,
+        };
+      }
+
+      return {
+        title: 'History unavailable',
+        detail: info.message,
+        info: info,
+      };
+    }
+
+    function showHistoryToastOnce(key, message) {
+      if (historyToastShown[key] || !(window.FFUI && FFUI.showToast)) return;
+      historyToastShown[key] = true;
+      FFUI.showToast(message, 'error');
+    }
+
+    function renderFriendlyEmpty(target, title, detail) {
+      if (!target) return;
+      target.innerHTML = window.FFUI && FFUI.emptyState
+        ? FFUI.emptyState(title, detail)
+        : '<div class="empty-state"><div class="empty-mark">FF</div><h3>' + title + '</h3><p>' + detail + '</p></div>';
+    }
+
+    function renderFriendlyHistoryError(target, error) {
+      var info = classifyHistoryError(error);
+      renderFriendlyEmpty(target, 'History unavailable', info.message);
+      if (info.toast) {
+        showHistoryToastOnce(info.key, info.message);
+      }
+    }
+
+    function renderHistoryLoadError(target, error, scope) {
+      var copy = historyErrorCopy(scope, error);
+      renderFriendlyEmpty(target, copy.title, copy.detail);
+    }
+
+    function setFieldError(field, message) {
+      var input = document.getElementById(field);
+      var error = document.getElementById(field + '-error');
+      if (error) error.textContent = message || '';
+      if (input) input.classList.toggle('input-error', Boolean(message));
+    }
+
+    function validateProfileForm() {
+      var gamingUid = document.getElementById('profile-gamingUid').value.trim();
+      var gmail = document.getElementById('profile-gmail').value.trim().toLowerCase();
+      var mobile = document.getElementById('profile-mobile').value.trim();
+      var valid = true;
+
+      setFieldError('profile-gamingUid', '');
+      setFieldError('profile-gmail', '');
+      setFieldError('profile-mobile', '');
+
+      if (!GAMING_UID_REGEX.test(gamingUid)) {
+        setFieldError('profile-gamingUid', GAMING_UID_ERROR);
+        valid = false;
+      }
+
+      if (!GMAIL_REGEX.test(gmail)) {
+        setFieldError('profile-gmail', 'Enter a valid Gmail address ending with @gmail.com.');
+        valid = false;
+      }
+
+      if (!MOBILE_REGEX.test(mobile)) {
+        setFieldError('profile-mobile', 'Enter a valid 10-digit Indian mobile number.');
+        valid = false;
+      }
+
+      return valid ? { gamingUid: gamingUid, gmail: gmail, mobile: mobile } : null;
+    }
+
+    function renderAccountProfile(profile) {
+      var warning = document.getElementById('profile-warning');
+      var missing = profile.missingFields || [];
+
+      document.getElementById('profile-summary').innerHTML = [
+        '<div class="stat"><span class="stat-label">Name</span><span class="stat-value">' + FFUI.escapeHTML(profile.name || 'Player') + '</span></div>',
+        '<div class="stat"><span class="stat-label">Email</span><span class="stat-value">' + FFUI.escapeHTML(profile.email || '--') + '</span></div>',
+        '<div class="stat"><span class="stat-label">Game ID</span><span class="stat-value">' + FFUI.escapeHTML(profile.gameId || '--') + '</span></div>',
+        '<div class="stat"><span class="stat-label">Gaming UID</span><span class="stat-value">' + FFUI.escapeHTML(profile.gamingUid || '--') + '</span></div>',
+      ].join('');
+
+      document.getElementById('profile-gamingUid').value = profile.gamingUid || '';
+      document.getElementById('profile-gmail').value = profile.gmail || '';
+      document.getElementById('profile-mobile').value = profile.mobile || '';
+
+      if (profile.profileComplete) {
+        warning.className = 'alert hidden';
+        warning.textContent = '';
+      } else {
+        warning.className = 'alert alert-info show';
+        warning.textContent = 'Complete your profile to join tournaments. Missing: ' + missing.join(', ') + '.';
+      }
+    }
+
+    function setupTabs() {
+      document.querySelectorAll('.tab').forEach(function (button) {
+        button.addEventListener('click', function () {
+          document.querySelectorAll('.tab').forEach(function (tab) {
+            tab.classList.remove('active');
+          });
+          document.querySelectorAll('.tab-content').forEach(function (content) {
+            content.classList.remove('active');
+          });
+          button.classList.add('active');
+          document.getElementById(button.dataset.tab).classList.add('active');
+          loadActiveProfileTab(button.dataset.tab);
+        });
+      });
+    }
+
+    function loadActiveProfileTab(tabName) {
+      if (tabName === 'transactions') {
+        return loadTransactions();
+      }
+
+      if (tabName === 'purchases') {
+        return loadPurchaseHistory();
+      }
+
+      if (tabName === 'withdrawals') {
+        return loadWithdrawalHistory();
+      }
+
+      if (tabName === 'submissions') {
+        return loadSubmissions();
+      }
+
+      return Promise.resolve();
+    }
+    function renderTransactions(transactions) {
+      var target = document.getElementById('transactions');
+      var list = Array.isArray(transactions) ? transactions : [];
+
+      if (!list.length) {
+        renderFriendlyEmpty(target, 'No transactions yet', '\uD83D\uDCEC No transactions yet. Join a tournament or buy coins to get started!');
+        return;
+      }
+
+      target.innerHTML = list.map(function (tx) {
+        var amount = Number(tx.amount || 0);
+        if (!Number.isFinite(amount)) amount = 0;
+        var type = String(tx.type || 'transaction').toLowerCase();
+        var title = type === 'purchase' ? 'Coin Purchase' : (tx.type || 'transaction');
+        var amountText = (amount >= 0 ? '+' : '-') + FFUI.formatCoins(Math.abs(amount));
+
+        return [
+          '<div class="tx-item">',
+          '<div>',
+          '<div class="card-title">' + FFUI.escapeHTML(title) + '</div>',
+          '<p class="card-meta">' + FFUI.escapeHTML(tx.description || '') + '</p>',
+          '<p class="card-meta">' + FFUI.formatDate(tx.timestamp) + '</p>',
+          '</div>',
+          '<div class="tx-amount ' + (amount >= 0 ? 'tx-positive' : 'tx-negative') + '">' + amountText + '</div>',
+          '</div>',
+        ].join('');
+      }).join('');
+    }
+
+    function renderPurchases(requests) {
+      var target = document.getElementById('purchases');
+      var list = Array.isArray(requests) ? requests : [];
+
+      if (!list.length) {
+        renderFriendlyEmpty(target, 'No manual purchase requests', '\uD83D\uDED2 Razorpay coin buys appear in Transactions. Manual top-up requests will show here.');
+        return;
+      }
+
+      if (!requests.length) {
+        renderFriendlyEmpty(target, 'No purchase history', '💸 Your purchase history is empty. Time to make some moves!');
+        return;
+      }
+
+      target.innerHTML = requests.map(function (request) {
+        return [
+          '<div class="purchase-item">',
+          '<div class="flex-between">',
+          '<div>',
+          '<div class="card-title">' + FFUI.formatCoins(request.coinsRequested) + '</div>',
+          '<p class="card-meta">INR ' + FFUI.escapeHTML(request.inrAmount || 0) + ' / ' + FFUI.formatDate(request.requestedAt) + '</p>',
+          '</div>',
+          FFUI.statusBadge(request.status || 'pending'),
+          '</div>',
+          '</div>',
+        ].join('');
+      }).join('');
+    }
+
+    function renderWithdrawals(requests) {
+      var target = document.getElementById('withdrawal-history');
+
+      if (!requests.length) {
+        renderFriendlyEmpty(target, 'No withdrawal requests', '🏦 No payout requests yet. Your withdrawal history will appear after your first cashout.');
+        return;
+      }
+
+      target.innerHTML = requests.map(function (request) {
+        return [
+          '<div class="purchase-item">',
+          '<div class="flex-between">',
+          '<div>',
+          '<div class="card-title">' + FFUI.formatCoins(request.amount) + ' / &#8377;' + coinsToINR(request.amount) + '</div>',
+          '<p class="card-meta">UPI ' + FFUI.escapeHTML(request.upiId || '--') + '</p>',
+          '<p class="card-meta">Requested ' + FFUI.formatDate(request.createdAt) + '</p>',
+          request.status === 'paid' ? '<p class="card-meta">Paid ' + FFUI.formatDate(request.paidAt) + '</p>' : '',
+          request.adminNote ? '<p class="card-meta">Note: ' + FFUI.escapeHTML(request.adminNote) + '</p>' : '',
+          '</div>',
+          FFUI.statusBadge(request.status || 'pending'),
+          '</div>',
+          '</div>',
+        ].join('');
+      }).join('');
+    }
+
+    function renderSubmissions(submissions) {
+      var target = document.getElementById('submissions');
+      var list = Array.isArray(submissions) ? submissions : [];
+
+      if (!list.length) {
+        renderFriendlyEmpty(target, 'No tournament results yet', '\uD83D\uDCEC No tournament results yet. Join a tournament and submit your result!');
+        return;
+      }
+
+      target.innerHTML = list.map(function (submission) {
+        var rank = Number(submission.rank || 0);
+        var prizeAmount = Number(submission.prizeAmount || submission.reward || 0);
+        var status = submission.winner || submission.verified ? 'verified' : (submission.status || 'pending');
+        var prizeLine = prizeAmount > 0
+          ? 'Prize: ' + FFUI.formatCoins(prizeAmount)
+          : 'Prize: Pending verification';
+        var screenshot = submission.screenshotUrl
+          ? '<a class="btn-secondary btn-sm" href="' + FFUI.escapeHTML(submission.screenshotUrl) + '" target="_blank" rel="noopener">View Screenshot</a>'
+          : '';
+
+        return [
+          '<div class="submission-item">',
+          '<div class="flex-between">',
+          '<div>',
+          '<div class="card-title">' + FFUI.escapeHTML(submission.tournamentName || submission.tournamentId || 'Tournament') + '</div>',
+          '<p class="card-meta">' + (rank ? 'Rank #' + rank : 'Rank pending') + ' / Placement: ' + FFUI.escapeHTML(submission.placement || 0) + ' / Kills: ' + FFUI.escapeHTML(submission.kills || 0) + '</p>',
+          '<p class="card-meta">' + FFUI.escapeHTML(prizeLine) + '</p>',
+          '<p class="card-meta">Submitted: ' + FFUI.formatDate(submission.submittedAt) + '</p>',
+          '</div>',
+          FFUI.statusBadge(status),
+          '</div>',
+          screenshot ? '<div class="admin-actions mt-2">' + screenshot + '</div>' : '',
+          '</div>',
+        ].join('');
+      }).join('');
+    }
+
+    async function refreshWalletSummary() {
+      var balance = await wallet.updateWalletDisplay();
+      if (balance) {
+        latestWalletBalance = Number(balance.balance || 0);
+        document.getElementById('profile-balance').textContent = latestWalletBalance.toLocaleString('en-IN');
+        document.getElementById('profile-meta').textContent = (balance.name || 'Player') + (balance.gameId ? ' / Game ID ' + balance.gameId : '');
+      }
+      return balance;
+    }
+
+    async function loadAccountProfile() {
+      try {
+        var data = await api.get('/user/profile');
+        renderAccountProfile(data.profile || {});
+      } catch (error) {
+        FFUI.showAlert('profile-alert', error.message, 'error');
+      }
+    }
+
+    async function loadTransactions(forceRefresh) {
+      var state = historyLoadState.transactions;
+      var target = document.getElementById('transactions');
+      if (!target || state.loading || (state.loaded && !forceRefresh)) return;
+
+      state.loading = true;
+      var previousHTML = target.innerHTML;
+      target.innerHTML = FFUI.spinner('Loading transactions');
+
+      try {
+        var txData = await api.get('/wallet/transactions');
+        var transactions = normalizeList(txData, 'transactions', 'data');
+        renderTransactions(transactions);
+        state.loaded = true;
+      } catch (error) {
+        target.innerHTML = previousHTML || '';
+        var info = classifyHistoryError(error);
+        showHistoryToastOnce('transactions-' + info.key, info.message);
+        state.loaded = true;
+      } finally {
+        state.loading = false;
+      }
+    }
+
+    async function loadPurchaseHistory(forceRefresh) {
+      var state = historyLoadState.purchases;
+      var target = document.getElementById('purchases');
+      if (!target || state.loading || (state.loaded && !forceRefresh)) return;
+
+      state.loading = true;
+      target.innerHTML = FFUI.spinner('Loading purchases');
+
+      try {
+        var purchaseData = await api.get('/wallet/purchase-history');
+        renderPurchases(normalizeList(purchaseData, 'requests', 'data'));
+        state.loaded = true;
+      } catch (error) {
+        renderHistoryLoadError(target, error, 'purchases');
+        state.loaded = true;
+      } finally {
+        state.loading = false;
+      }
+    }
+
+    async function loadWithdrawalHistory(forceRefresh) {
+      var state = historyLoadState.withdrawals;
+      var target = document.getElementById('withdrawal-history');
+      if (!target || state.loading || (state.loaded && !forceRefresh)) return;
+
+      state.loading = true;
+      target.innerHTML = FFUI.spinner('Loading withdrawals');
+
+      try {
+        var withdrawalData = await api.get('/withdraw/history');
+        renderWithdrawals(normalizeList(withdrawalData, 'requests', 'data'));
+        state.loaded = true;
+      } catch (error) {
+        renderHistoryLoadError(target, error, 'withdrawals');
+        state.loaded = true;
+      } finally {
+        state.loading = false;
+      }
+    }
+
+    async function loadSubmissions(forceRefresh) {
+      var state = historyLoadState.submissions;
+      var target = document.getElementById('submissions');
+      if (!target || state.loading || (state.loaded && !forceRefresh)) return;
+
+      state.loading = true;
+      var previousHTML = target.innerHTML;
+      target.innerHTML = FFUI.spinner('Loading submissions');
+
+      try {
+        var submissionData = await api.get('/results/my');
+        renderSubmissions(normalizeList(submissionData, 'submissions', 'data'));
+        state.loaded = true;
+      } catch (error) {
+        target.innerHTML = previousHTML || '';
+        renderHistoryLoadError(target, error, 'submissions');
+        state.loaded = true;
+      } finally {
+        state.loading = false;
+      }
+    }
+
+    async function loadProfile() {
+      try {
+        await refreshWalletSummary();
+        await loadAccountProfile();
+      } catch (error) {
+        document.getElementById('profile-meta').textContent = 'Profile unavailable.';
+      }
+
+      await loadTransactions();
+    }
+
+    document.addEventListener('DOMContentLoaded', async function () {
+      setupTabs();
+      var user = await requireAuth('login.html');
+      if (!user) return;
+
+      await loadProfile();
+
+      document.getElementById('profile-form').addEventListener('submit', async function (event) {
+        event.preventDefault();
+        FFUI.clearAlert('profile-alert');
+
+        if (!GAMING_UID_REGEX.test(document.getElementById('profile-gamingUid').value.trim())) {
+          setFieldError('profile-gamingUid', GAMING_UID_ERROR);
+          FFUI.showAlert('profile-alert', GAMING_UID_ERROR, 'error');
+          return;
+        }
+
+        var payload = validateProfileForm();
+        if (!payload) {
+          FFUI.showAlert('profile-alert', 'Please fix the highlighted fields.', 'error');
+          return;
+        }
+
+        var button = document.getElementById('profile-save-btn');
+        FFUI.setButtonLoading(button, true, 'Saving');
+
+        try {
+          var data = await api.put('/user/profile', payload);
+          renderAccountProfile(data.profile || {});
+          FFUI.showToast('Profile updated.', 'success');
+          FFUI.showAlert('profile-alert', 'Profile saved. You can join tournaments now.', 'success');
+        } catch (error) {
+          var errors = error.errors || {};
+          Object.keys(errors).forEach(function (field) {
+            setFieldError('profile-' + field, errors[field]);
+          });
+          FFUI.showAlert('profile-alert', error.message, 'error');
+        } finally {
+          FFUI.setButtonLoading(button, false);
+        }
+      });
+
+      document.getElementById('withdrawal-form').addEventListener('submit', async function (event) {
+        event.preventDefault();
+        FFUI.clearAlert('withdrawal-alert');
+
+        var button = document.getElementById('withdraw-submit');
+        var amount = Number(document.getElementById('withdraw-amount').value);
+        var upiId = document.getElementById('withdraw-upi').value.trim();
+
+        if (!Number.isFinite(amount) || !Number.isInteger(amount)) {
+          FFUI.showAlert('withdrawal-alert', 'Enter a whole number of coins.', 'error');
+          return;
+        }
+
+        if (amount < MIN_WITHDRAWAL_COINS) {
+          FFUI.showAlert('withdrawal-alert', 'Minimum withdrawal is 1,000 coins.', 'error');
+          return;
+        }
+
+        if (amount > latestWalletBalance) {
+          FFUI.showAlert('withdrawal-alert', 'Insufficient wallet balance for this withdrawal.', 'error');
+          return;
+        }
+
+        if (!UPI_REGEX.test(upiId)) {
+          FFUI.showAlert('withdrawal-alert', 'Enter a valid UPI ID, for example user@okhdfcbank.', 'error');
+          return;
+        }
+
+        FFUI.setButtonLoading(button, true, 'Submitting');
+
+        try {
+          await api.post('/withdraw/request', {
+            amount: amount,
+            upiId: upiId,
+          });
+
+          FFUI.showToast('Withdrawal request submitted.', 'success');
+          event.target.reset();
+
+          await refreshWalletSummary();
+          await loadWithdrawalHistory(true);
+          await loadTransactions(true);
+          FFUI.showAlert('withdrawal-alert', 'Withdrawal request submitted. Coins were deducted from your wallet and payout is pending.', 'success');
+        } catch (error) {
+          if (error.redirect) {
+            FFUI.showAlert('withdrawal-alert', error.message, 'error');
+            window.setTimeout(function () {
+              window.location.href = error.redirect;
+            }, 900);
+            return;
+          }
+
+          FFUI.showAlert('withdrawal-alert', error.message, 'error');
+        } finally {
+          FFUI.setButtonLoading(button, false);
+        }
+      });
+    });
+  </script>
+<footer class="site-footer">
+  <div class="footer-container">
+    <div class="footer-links">
+      <a href="/terms.html">Terms</a> •
+      <a href="/privacy.html">Privacy</a> •
+      <a href="/refund.html">Refunds</a> •
+      <a href="/responsible-gaming.html">Responsible Gaming</a> •
+      <a href="/grievance.html">Grievance</a>
+    </div>
+    <div class="footer-contact">
+      <span>Contact us</span>
+      <a href="https://www.instagram.com/arena_tournament_1" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+        <i class="fab fa-instagram"></i>
+      </a>
+    </div>
+    <div class="footer-disclaimer">
+    </div>
+    <div class="footer-copyright">
+      © 2026 FF Arena – Skill‑Based Esports Platform
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: rgba(10, 12, 16, 0.95);
+    border-top: 1px solid #2a2e3a;
+    padding: 20px 16px;
+    margin-top: 40px;
+    font-size: 0.8rem;
+    text-align: center;
+  }
+  .footer-container {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  .footer-links a {
+    color: #a0a4b8;
+    text-decoration: none;
+    margin: 0 4px;
+  }
+  .footer-links a:hover {
+    color: #00f0ff;
+    text-decoration: underline;
+  }
+  .footer-disclaimer {
+    color: #ffaa44;
+    margin: 12px 0 8px;
+    font-size: 0.75rem;
+  }
+  .footer-copyright {
+    color: #6c7080;
+    font-size: 0.7rem;
+  }
+</style>
+</body>
+</html>
